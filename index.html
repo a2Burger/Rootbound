@@ -341,7 +341,7 @@ const CHARS = {
     pool:['sporeprint','sporecloud','fester','decompose','mat','s_oyster','s_shiitake','s_reishi']},
 };
 const COMMON_POOL = ['harvest','bigharvest','mulch','rowcover','fence','handpick','ladybugs','neem','dog','compost','coffee','can','drip'];
-function rewardPool(){ const p = CHARS[R.char].pool; return [...p, ...p, ...COMMON_POOL]; } // character cards weighted x2
+function rewardPool(){ const p = CHARS[R.char].pool, L = lockedSet('cards'); return [...p, ...p, ...COMMON_POOL].filter(k=>!L.has(k)); } // character cards weighted x2
 function rollCards(n){ const out=[]; let pool = shuffle(rewardPool()); for(const k of pool){ if(out.length>=n) break; if(!out.includes(k)) out.push(k); } return out; }
 
 // ---------- data: threats ----------
@@ -412,9 +412,54 @@ const RELICS = {
   seedbank:{name:'Seed Bank', boss:1, text:'Crop rotation bonus is +100% instead of +50%.'},
 };
 const STARTER_RELICS = ['barrel','deeproots','henhouse','sporejar'];
-const commonRelics = () => Object.keys(RELICS).filter(r=>!RELICS[r].boss && !STARTER_RELICS.includes(r) && !R.relics.includes(r));
-const bossRelics = () => Object.keys(RELICS).filter(r=>RELICS[r].boss && !R.relics.includes(r));
+const commonRelics = () => { const L = lockedSet('relic'); return Object.keys(RELICS).filter(r=>!RELICS[r].boss && !STARTER_RELICS.includes(r) && !R.relics.includes(r) && !L.has(r)); };
+const bossRelics = () => { const L = lockedSet('relic'); return Object.keys(RELICS).filter(r=>RELICS[r].boss && !R.relics.includes(r) && !L.has(r)); };
 const has = r => R.relics.includes(r);
+
+// ---------- carryover: the Farm Ledger ----------
+// Nothing from a run's deck carries over. Each run earns score -> XP for that farmer; levels unlock cards and relics
+// in the reward pools. Farmers unlock in order. Hardship levels unlock one at a time by winning. Reaching the first
+// boss earns a better Neighbor's Welcome at the start of the next run.
+const META_KEY = 'rootbound.meta.v1';
+const FARMER_ORDER = ['gardener','orchard','home','myco'];
+const XP_LEVELS = [150, 400, 800];   // total XP needed for farmer levels 1, 2, 3
+const UNLOCKS = {
+  gardener:[{cards:['s_pepper','s_cabbage']}, {cards:['succession','rush']}, {relic:'farmstand'}],
+  orchard: [{cards:['s_plum','ladder']}, {cards:['treeguard','drip']}, {relic:'almanac'}],
+  home:    [{cards:['goose','eggs']}, {cards:['feed','ducks']}, {relic:'wheelbarrow'}],
+  myco:    [{cards:['s_reishi','fester']}, {cards:['sporecloud','s_shiitake']}, {relic:'seedbank'}],
+};
+const HARDSHIP = [
+  'Standard season.',
+  'More Infestations on the map.',
+  'Field Week threats hit 1 harder.',
+  'Infestation threats hit 2 harder.',
+  'Bosses hit 2 harder.',
+  'Rest Days heal 20% instead of 30%.',
+  'Start each run with 10% of your Soil missing.',
+  'Field Week threats have 10% more HP.',
+  'Infestations and bosses have 10% more HP (and the Bank Note 10% more debt).',
+  'Start each run with a Weed in your deck.',
+  'Fights pay 25% less gold.',
+];
+const MAX_HARD = HARDSHIP.length - 1;
+function loadMeta(){
+  const d = {xp:{}, hard:{}, wins:{}, runs:{}, best:{}, unlocked:['gardener'], lastBoss:false, unlockAll:false};
+  try{ const s = JSON.parse(localStorage.getItem(META_KEY)||'null'); if(s) return {...d, ...s}; }catch(e){}
+  return d;
+}
+let META = loadMeta();
+function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(META)); }catch(e){} }
+const levelOf = f => META.unlockAll ? XP_LEVELS.length : XP_LEVELS.filter(x=>(META.xp[f]||0)>=x).length;
+function lockedSet(kind){
+  const s = new Set();
+  for(const f of FARMER_ORDER) UNLOCKS[f].forEach((u,i)=>{ if(i>=levelOf(f)){ if(kind==='cards' && u.cards) u.cards.forEach(c=>s.add(c)); if(kind==='relic' && u.relic) s.add(u.relic); } });
+  return s;
+}
+const farmerOpen = f => META.unlockAll || META.unlocked.includes(f);
+const hardMax = f => META.unlockAll ? MAX_HARD : Math.min(MAX_HARD, META.hard[f]||0);
+const hard = n => (R && R.hard || 0) >= n;
+function unlockText(u){ return u.cards ? u.cards.map(k=>def(k).name).join(' and ') : `the ${RELICS[u.relic].name} relic`; }
 
 // ---------- run state ----------
 let R, C;
@@ -422,9 +467,9 @@ function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(R)); }catch(
 function loadSave(){ try{ const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
 
-function newRun(charKey, startAct=0){
+function newRun(charKey, startAct=0, hardLvl=0){
   const ch = CHARS[charKey];
-  R = { char:charKey, soil:ch.soil, max:ch.soil, gold:40, deck:[...ch.deck], relics:[ch.relic], act:0, floor:0, beds:4,
+  R = { hard:hardLvl, char:charKey, soil:ch.soil, max:ch.soil, gold:40, deck:[...ch.deck], relics:[ch.relic], act:0, floor:0, beds:4,
         map:null, boss:null, stats:{fights:0, elites:0, bosses:0, harvests:0, rotations:0, cardsAdded:0, history:[]}, jumped:startAct };
   // playtest jump: give a rough stand-in for the acts skipped
   for(let a=0;a<startAct;a++){
@@ -434,7 +479,9 @@ function newRun(charKey, startAct=0){
     if(a===0 && Math.random()<.5){ const i = R.deck.findIndex(canUpgrade); if(i>=0) R.deck[i]+='+'; }
   }
   if(startAct>0){ const br = bossRelics(); R.relics.push(pick(br)); if(has('raisedbed')) R.beds=5; }
-  startAct_(startAct);
+  if(hard(6)) R.soil = Math.round(R.max*.9);
+  if(hard(9)) R.deck.push('weed');
+  showWelcome(()=>startAct_(startAct));
 }
 function startAct_(a){
   R.act = a; R.floor = 0; R.map = makeMap(); R.boss = pick(ACTS[a].boss);
@@ -443,6 +490,7 @@ function startAct_(a){
 function makeMap(){
   const F = [];
   const types = ['fight','fight','fight','event','market','rest','elite','swap'];
+  if(hard(1)) types.push('elite');
   F.push(['fight','fight']);
   for(let i=1;i<6;i++){
     const n = 2 + (i%2);
@@ -503,12 +551,18 @@ function enter(t){
 }
 
 // ---------- combat ----------
-function mkThreat(k){ const T = THREATS[k]; return {k, ...T, hpMax:T.hp, mi:rnd(T.moves.length), intent:null, rot:0, str:0}; }
+function mkThreat(k, kind='fight'){
+  const T = THREATS[k];
+  const big = kind==='elite' || kind==='boss';
+  const hp = Math.round(T.hp * ((kind==='fight' && hard(7)) || (big && hard(8)) ? 1.1 : 1));
+  const str = (kind==='fight' && hard(2) ? 1 : 0) + (kind==='elite' && hard(3) ? 2 : 0) + (kind==='boss' && hard(4) ? 2 : 0);
+  return {k, ...T, hp, hpMax:hp, mi:rnd(T.moves.length), intent:null, rot:0, str: T.debt ? 0 : str};
+}
 function startFight(list, kind){
   C = {
     kind, turn:0, day:3, chill:0, parch:0, compost:0, produce:0, sel:null, busy:false, over:false,
     beds: Array.from({length:R.beds}, ()=>({crop:null, g:0, cover:0, last:null, rotated:false, keep:false})),
-    threats: list.map(mkThreat), pen:[],
+    threats: list.map(k=>mkThreat(k, kind)), pen:[],
     draw: shuffle(R.deck), hand:[], disc:[], exh:[], names:list.map(k=>THREATS[k].name).join(' + '), downPay:0,
   };
   if(has('hoop')) C.beds.forEach(b=>b.cover=4);
@@ -780,7 +834,7 @@ async function endTurn(){
     if(i.parch) C.parch = 1;
     if(i.heal) t.hp = t.debt ? t.hp + i.heal : Math.min(t.hpMax, t.hp + i.heal);
     if(t.debt) t.hpMax = Math.max(t.hpMax, t.hp);
-    if(i.summon && live().length < 4){ C.threats = C.threats.filter(x=>x.hp>0); C.threats.push(mkThreat(i.summon)); }
+    if(i.summon && live().length < 4){ C.threats = C.threats.filter(x=>x.hp>0); C.threats.push(mkThreat(i.summon, 'fight')); }
     renderFight();
     app.querySelectorAll('.bed').forEach(el=>{ if(i.targets.includes(+el.dataset.b)) el.classList.add('hit'); });
     const tEl = app.querySelector(`.threat[data-t="${C.threats.indexOf(t)}"]`); if(tEl) tEl.style.transform='translateY(8px)';
@@ -798,7 +852,7 @@ function winFight(){
   R.stats.fights++; if(C.kind==='elite') R.stats.elites++; if(C.kind==='boss') R.stats.bosses++;
   const prod = produceGold();
   if(C.kind==='boss' && R.act===2){ return showEnd(true); }
-  const g = 10 + rnd(10) + R.act*5 + (C.kind==='elite'?20:0) + (C.kind==='boss'?40:0) + prod + (has('pickup')?12:0);
+  const g = Math.round((10 + rnd(10) + R.act*5 + (C.kind==='elite'?20:0) + (C.kind==='boss'?40:0) + prod + (has('pickup')?12:0)) * (hard(10) ? .75 : 1));
   R.gold += g;
   let relic = null;
   if(C.kind==='elite'){ const avail = commonRelics(); if(avail.length){ relic = pick(avail); R.relics.push(relic); } }
@@ -836,7 +890,7 @@ function summary(win){
   const ch = CHARS[R.char];
   const deck = {}; R.deck.forEach(k=>deck[def(k).name]=(deck[def(k).name]||0)+1);
   return [
-    `Rootbound playtest — ${ch.name} — ${win?'WON the season':'lost'}${R.jumped?` (started at act ${R.jumped+1})`:''}`,
+    `Rootbound playtest — ${ch.name} — Hardship ${R.hard||0} — ${win?'WON the season':'lost'}${R.jumped?` (started at act ${R.jumped+1})`:''}`,
     `Reached: ${ACTS[R.act].name}, week ${R.floor+1}${R.stats.cause?` · ended by ${R.stats.cause}`:''}`,
     `Soil ${Math.max(0,R.soil)}/${R.max} · Gold ${R.gold} · Beds ${R.beds}`,
     `Fights won ${R.stats.fights} (elites ${R.stats.elites}, bosses ${R.stats.bosses}) · Harvests ${R.stats.harvests} · Rotations ${R.stats.rotations}`,
@@ -845,13 +899,50 @@ function summary(win){
     `Fights:`, ...R.stats.history.map(h=>'  '+h),
   ].join('\n');
 }
+function settleRun(win){
+  const f = R.char, st = R.stats;
+  const weeks = R.act*8 + R.floor + (win?1:0);
+  const rows = [['Weeks farmed', weeks*5], ['Infestations beaten', st.elites*15], ['Bosses beaten', st.bosses*50], ['Harvests', st.harvests], ['Crop rotations', st.rotations*2]];
+  if(win) rows.push(['Full season', 100]);
+  let score = rows.reduce((a,r)=>a+r[1],0);
+  if(R.hard){ const b = Math.round(score*0.1*R.hard); rows.push([`Hardship ${R.hard} bonus`, b]); score += b; }
+  if(R.jumped){ const cut = Math.round(score/2); rows.push(['Playtest jump (half score)', -cut]); score -= cut; }
+  const lvBefore = levelOf(f), xpBefore = META.xp[f]||0;
+  META.xp[f] = xpBefore + score;
+  META.runs[f] = (META.runs[f]||0) + 1;
+  META.best[f] = Math.max(META.best[f]||0, score);
+  const news = [];
+  const lvAfter = levelOf(f);
+  for(let i=lvBefore;i<lvAfter;i++) news.push(`${CHARS[f].name} reached level ${i+1}: ${unlockText(UNLOCKS[f][i])} can now show up in rewards and markets.`);
+  const nextF = FARMER_ORDER[FARMER_ORDER.indexOf(f)+1];
+  if(nextF && !META.unlocked.includes(nextF)){ META.unlocked.push(nextF); news.push(`New farmer unlocked: the ${CHARS[nextF].name}.`); }
+  if(win){
+    META.wins[f] = (META.wins[f]||0) + 1;
+    if(!R.jumped && (R.hard||0) >= (META.hard[f]||0) && (META.hard[f]||0) < MAX_HARD){ META.hard[f] = (R.hard||0)+1; news.push(`Hardship ${META.hard[f]} unlocked for the ${CHARS[f].name}: ${HARDSHIP[META.hard[f]]}`); }
+  }
+  META.lastBoss = R.act > (R.jumped||0) || R.floor>=7;
+  saveMeta();
+  return {score, rows, news, f, xp:META.xp[f]};
+}
+function xpBar(f){
+  const lv = levelOf(f), xp = META.xp[f]||0;
+  if(lv >= XP_LEVELS.length) return `<div class="small">Level ${lv} (max) · ${xp} XP</div>`;
+  const lo = lv ? XP_LEVELS[lv-1] : 0, hi = XP_LEVELS[lv];
+  return `<div class="small">Level ${lv} · ${xp}/${hi} XP to level ${lv+1} (${unlockText(UNLOCKS[f][lv])})</div><div class="meter" style="width:100%;max-width:300px;margin:4px auto"><i style="width:${Math.min(100,(xp-lo)/(hi-lo)*100)}%"></i></div>`;
+}
 function showEnd(win){
   clearSave();
   C = null;
-  const text = summary(win);
+  const res = settleRun(win);
+  const text = summary(win) + `\nScore ${res.score}`;
   app.innerHTML = `<div class="screen center">${svg(win?'tomato':'weed','width="110" height="110"')}
     <h1>${win?'The farm made it':'The farm went fallow'}</h1>
     <p>${win?'You paid off the Bank Note and brought in a full season.':`Your soil gave out in ${ACTS[R.act].name}, week ${R.floor+1}${R.stats.cause&&R.stats.cause!=='Abandoned'?`, to ${R.stats.cause}`:''}.`}</p>
+    <div class="relicbox" style="max-width:360px"><b>Score ${res.score}</b> · ${CHARS[res.f].name}
+      <div class="small">${res.rows.filter(r=>r[1]).map(r=>`${r[0]}: ${r[1]>0?'+':''}${r[1]}`).join(' · ')}</div>
+      ${xpBar(res.f)}
+      ${res.news.map(n=>`<p style="margin:6px 0 0"><b>${n}</b></p>`).join('')}
+      ${META.lastBoss?'<div class="small">You reached a boss: your neighbor will bring more on opening day next run.</div>':''}</div>
     <p class="small">Run summary for playtest notes:</p>
     <textarea id="sum" readonly>${text}</textarea>
     <div class="row"><button class="btn alt" id="copy">Copy summary</button><button class="btn" id="again">New run</button></div></div>`;
@@ -865,8 +956,8 @@ function showEnd(win){
 
 // ---------- market / rest / swap / event ----------
 function showMarket(){
-  const pool = CHARS[R.char].pool;
-  const ck = shuffle([...new Set(pool)]).slice(0,3), cm = shuffle(COMMON_POOL.filter(k=>!ck.includes(k))).slice(0,2);
+  const L = lockedSet('cards'), pool = CHARS[R.char].pool.filter(k=>!L.has(k));
+  const ck = shuffle([...new Set(pool)]).slice(0,3), cm = shuffle(COMMON_POOL.filter(k=>!ck.includes(k) && !L.has(k))).slice(0,2);
   const stock = [...ck, ...cm].map(k=>({k, p: 35 + def(k).cost*15 + rnd(10) + R.act*5}));
   const rl = commonRelics(); const relic = rl.length ? {r:pick(rl), p:110 + rnd(30) + R.act*10} : null;
   const removeCost = 50 + R.act*15;
@@ -895,7 +986,7 @@ function chooseCard(heading, filter, done, cancel, preview){
   $('#cx').onclick = cancel;
 }
 function showRest(){
-  const heal = Math.round(R.max*.3);
+  const heal = Math.round(R.max*(hard(5)?.2:.3));
   app.innerHTML = bar() + `<div class="screen center">${svg('rest','width="110" height="110"')}<h2>Rest Day</h2><p>The work can wait one day.</p>
     <div class="row"><button class="btn" id="h">Rest: heal ${heal} Soil</button><button class="btn alt" id="u">Tend a card (upgrade it)</button></div></div>`;
   wireBar();
@@ -916,7 +1007,7 @@ const EVENTS = [
     {l:'Help him (lose 6 Soil, gain Farm Dog)', f:()=>{ R.soil-=6; R.deck.push('dog'); }},
     {l:'Wave and keep working', f:()=>{}}]},
   {t:'Seed swap at the grange hall', p:'Folks trade saved seed and stories.', o:[
-    {l:'Trade: gain a seed from your own line', f:()=>{ const s = CHARS[R.char].pool.filter(k=>CARDS[k].crop); R.deck.push(pick(s.length?s:['s_tomato'])); }},
+    {l:'Trade: gain a seed from your own line', f:()=>{ const L = lockedSet('cards'), s = CHARS[R.char].pool.filter(k=>CARDS[k].crop && !L.has(k)); R.deck.push(pick(s.length?s:['s_tomato'])); }},
     {l:'Swap out a card (remove one)', f:'remove'}]},
   {t:'A stranger selling heirloom seeds', p:'"Grew these on my grandmother’s place," they say.', o:[
     {l:'Pay 30g for Kale and Beans', f:()=>{ if(R.gold>=30){ R.gold-=30; R.deck.push('s_kale','s_beans'); } else flash('Not enough gold'); }},
@@ -941,6 +1032,41 @@ function showEvent(){
   app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const f=e.o[+b.dataset.i].f; if(f==='remove') return chooseCard('Pick a card to remove', ()=>true, i=>{ R.deck.splice(i,1); advance(); }, showEvent); f(); if(R.soil<=0){ R.stats.cause='an event'; return showEnd(false); } advance(); });
 }
 
+
+// ---------- Neighbor's Welcome (start-of-run blessing) ----------
+function showWelcome(next){
+  const giftCard = d => showCardReward('A gift of seed', 'Your neighbor brought a few things from their own shed.', null, d);
+  const small = [
+    {l:'+6 max Soil', f:d=>{ R.max+=6; R.soil+=6; d(); }},
+    {l:'+50 gold', f:d=>{ R.gold+=50; d(); }},
+    {l:'Upgrade a random card', f:d=>{ upgradeRandom(1); d(); }},
+    {l:'Pick 1 of 3 cards', f:giftCard},
+  ];
+  const big = [
+    {l:'+12 max Soil', f:d=>{ R.max+=12; R.soil+=12; d(); }},
+    {l:'+120 gold', f:d=>{ R.gold+=120; d(); }},
+    {l:'A random relic', f:d=>{ const rl = commonRelics(); if(rl.length){ const r = pick(rl); R.relics.push(r); flash(`${RELICS[r].name}: ${RELICS[r].text}`); } d(); }},
+    {l:'Remove a card from your deck', f:d=>chooseCard('Pick a card to remove', ()=>true, i=>{ R.deck.splice(i,1); d(); }, draw)},
+    {l:'Upgrade 2 random cards', f:d=>{ upgradeRandom(2); d(); }},
+    {l:'Pick 1 of 3 cards', f:giftCard},
+  ];
+  const trade = [
+    {l:`Trade your ${RELICS[CHARS[R.char].relic].name} for a random season relic`, f:d=>{ R.relics = R.relics.filter(r=>r!==CHARS[R.char].relic); const br = bossRelics(); if(br.length){ const r = pick(br); R.relics.push(r); if(r==='raisedbed') R.beds=5; flash(`${RELICS[r].name}: ${RELICS[r].text}`); } d(); }},
+    {l:'Lose 8 max Soil: gain a random relic and 100 gold', f:d=>{ R.max-=8; R.soil=Math.min(R.soil,R.max); R.gold+=100; const rl = commonRelics(); if(rl.length) R.relics.push(pick(rl)); d(); }},
+  ];
+  const good = META.lastBoss;
+  const opts = good ? [...shuffle(big).slice(0,3), pick(trade)] : shuffle(small).slice(0,2);
+  function draw(){
+    app.innerHTML = bar() + `<div class="screen center">${svg('basket','width="90" height="90"')}<h2>Neighbor's Welcome</h2>
+      <p>${good ? 'Word got around that you made it to the big one last season. Your neighbor shows up on opening day with a full truck.' : 'Your neighbor leans on the fence on opening day. "Need a hand getting started?"'}</p>
+      <div class="row" style="flex-direction:column;align-items:center">${opts.map((o,i)=>`<button class="btn ${i?'alt':''}" data-w="${i}">${o.l}</button>`).join('')}</div>
+      ${good ? '' : '<p class="small">Reach a boss in a run to get a better welcome next time.</p>'}</div>`;
+    wireBar();
+    app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>opts[+b.dataset.w].f(next));
+  }
+  draw();
+}
+
 // ---------- title & character select ----------
 function title(){
   const saved = loadSave();
@@ -953,32 +1079,56 @@ function title(){
       <li><b>Compost:</b> every card you exhaust adds 1. When it fills, gain 1 daylight.</li>
       <li>Three acts: Spring, Summer, Fall. Each ends in a boss. The last one is a debt you pay off with produce.</li>
     </ul>
-    <p class="small">Playtest build v2 · 4 farmers · 3 acts</p>
-    <div class="row">${saved?`<button class="btn" id="cont">Continue run (${CHARS[saved.char].name}, ${ACTS[saved.act].name})</button>`:''}<button class="btn ${saved?'alt':''}" id="go">New run</button></div></div>`;
+    <p class="small">Playtest build v3 · 4 farmers · 3 acts · Farm Ledger</p>
+    <div class="row">${saved?`<button class="btn" id="cont">Continue run (${CHARS[saved.char].name}, ${ACTS[saved.act].name})</button>`:''}<button class="btn ${saved?'alt':''}" id="go">New run</button><button class="btn alt" id="ledger">Farm Ledger</button></div></div>`;
   $('#go').onclick = charSelect;
+  $('#ledger').onclick = showLedger;
   if(saved) $('#cont').onclick = () => { R = saved; showMap(); };
+}
+function showLedger(){
+  const rows = FARMER_ORDER.map((f,i)=>{
+    const c = CHARS[f];
+    if(!farmerOpen(f)) return `<div class="relicbox" style="max-width:420px">${svg(c.art,'width="30" height="30"')} <b>${c.name}</b><div class="small">Locked. Finish a run as the ${CHARS[FARMER_ORDER[i-1]].name} to unlock.</div></div>`;
+    const lv = levelOf(f);
+    return `<div class="relicbox" style="max-width:420px">${svg(c.art,'width="30" height="30"')} <b>${c.name}</b>
+      <div class="small">Runs ${META.runs[f]||0} · Wins ${META.wins[f]||0} · Best score ${META.best[f]||0} · Hardship unlocked up to ${hardMax(f)}</div>
+      ${xpBar(f)}
+      <div class="small">${UNLOCKS[f].map((u,j)=>`${j<lv?'✓':'○'} Level ${j+1}: ${unlockText(u)}`).join('<br>')}</div></div>`;
+  }).join('');
+  const o = overlay(`<h2 style="text-align:center">Farm Ledger</h2>
+    <p class="small" style="text-align:center;margin:0 auto 8px">Every run earns XP for the farmer you played, win or lose. Levels add new cards and relics to that farmer's rewards. Win a run to unlock the next Hardship level.</p>
+    <div class="row" style="flex-direction:column;align-items:center;margin-top:0">${rows}</div>
+    <div class="relicbox" style="max-width:420px;margin:12px auto 0"><b>Hardship levels</b><div class="small">${HARDSHIP.slice(1).map((h,i)=>`${i+1}. ${h}`).join('<br>')}<br>Each level includes all the ones before it.</div></div>
+    <div class="row"><button class="btn alt" id="ua">${META.unlockAll?'Playtest: unlock all is ON':'Playtest: unlock everything'}</button><button class="btn alt" id="reset">Reset progress</button></div>
+    <div class="row"><button class="btn" data-close>Close</button></div>`);
+  o.querySelector('#ua').onclick = () => { META.unlockAll = !META.unlockAll; saveMeta(); showLedger(); };
+  const rb = o.querySelector('#reset');
+  rb.onclick = () => { rb.textContent = 'Tap again to erase all progress'; rb.onclick = () => { META = loadMeta(); META = {xp:{}, hard:{}, wins:{}, runs:{}, best:{}, unlocked:['gardener'], lastBoss:false, unlockAll:false}; saveMeta(); showLedger(); flash('Progress reset'); }; };
 }
 function charSelect(){
   R = null;
-  let sel = 'gardener', act = 0;
+  let sel = 'gardener', act = 0, hl = 0;
   const draw = () => {
     app.innerHTML = `<div class="screen center"><h2>Pick your farmer</h2>
-      <div class="chars">${Object.entries(CHARS).map(([k,c])=>`<button class="char ${k===sel?'on':''}" data-c="${k}">${svg(c.art)}<span class="nm">${c.name}</span><span class="d">${c.blurb}</span><span class="small">${c.soil} Soil · ${RELICS[c.relic].name}: ${RELICS[c.relic].text}</span></button>`).join('')}</div>
+      <div class="chars">${Object.entries(CHARS).map(([k,c],i)=> farmerOpen(k) ? `<button class="char ${k===sel?'on':''}" data-c="${k}">${svg(c.art)}<span class="nm">${c.name}</span><span class="d">${c.blurb}</span><span class="small">${c.soil} Soil · ${RELICS[c.relic].name}: ${RELICS[c.relic].text}</span><span class="small">Level ${levelOf(k)}${hardMax(k)?` · Hardship up to ${hardMax(k)}`:''}</span></button>` : `<button class="char" disabled style="opacity:.55">${svg(c.art)}<span class="nm">${c.name}</span><span class="d">Locked</span><span class="small">Finish a run as the ${CHARS[FARMER_ORDER[i-1]].name} to unlock.</span></button>`).join('')}</div>
+      ${hardMax(sel) ? `<p class="small">Hardship</p><div class="seg">${Array.from({length:hardMax(sel)+1},(_,i)=>`<button data-h="${i}" class="${i===hl?'on':''}">${i}</button>`).join('')}</div>
+      <p class="small">${hl ? HARDSHIP.slice(1,hl+1).map((h,i)=>`${i+1}. ${h}`).join('<br>') : HARDSHIP[0]}</p>` : ''}
       <p class="small">Starter deck:</p>
       <div class="choices">${CHARS[sel].deck.filter((k,i,a)=>a.indexOf(k)===i).map((k,i)=>cardHTML(k,i,false,false,`<div class="price">x${CHARS[sel].deck.filter(x=>x===k).length}</div>`)).join('')}</div>
       <p class="small">Playtest: start in act</p>
       <div class="seg">${ACTS.map((a,i)=>`<button data-a="${i}" class="${i===act?'on':''}">${a.name}</button>`).join('')}</div>
       ${act?`<p class="small">Jumping ahead gives you ${act*4} random cards, ${act} relic${act>1?'s':''}, a boss relic and ${act*60} extra gold to stand in for the acts you skipped.</p>`:''}
       <div class="row"><button class="btn alt" id="back">Back</button><button class="btn" id="start">Start the season</button></div></div>`;
-    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ sel=b.dataset.c; draw(); });
+    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ sel=b.dataset.c; hl=Math.min(hl, hardMax(sel)); draw(); });
+    app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{ hl=+b.dataset.h; draw(); });
     app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ act=+b.dataset.a; draw(); });
     app.querySelectorAll('.choices .card').forEach(b=>b.disabled=true);
     $('#back').onclick = title;
-    $('#start').onclick = () => newRun(sel, act);
+    $('#start').onclick = () => newRun(sel, act, hl);
   };
   draw();
 }
-window.__rootbound = { get R(){return R;}, get C(){return C;} };
+window.__rootbound = { get R(){return R;}, get C(){return C;}, get META(){return META;} };
 title();
 }
 </script>
