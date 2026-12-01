@@ -74,9 +74,10 @@ p{margin:6px 0;color:var(--body);max-width:34em}
 .day i{width:22px;height:22px;border-radius:50%;background:var(--sun);box-shadow:0 0 10px #ffcf4a88}
 .day i.off{background:#5a4231;box-shadow:none}
 .piles{flex:1;font-size:12px;color:var(--mute);text-align:center}
-#log{font-size:12px;color:#ffd7c9;text-align:center;min-height:18px;padding:0 10px}
+#log{font-size:12.5px;color:#ffd7c9;text-align:center;min-height:18px;padding:0 10px}
+#log b{color:var(--leaf)}
 #hand{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 14px;scroll-snap-type:x mandatory;margin-top:auto}
-.card{flex:0 0 112px;scroll-snap-align:start;height:162px;border-radius:12px;background:var(--paper);color:var(--ink);padding:6px 7px;position:relative;border:3px solid #d9c9a3;text-align:left;display:flex;flex-direction:column;transition:transform .12s}
+.card{flex:0 0 112px;scroll-snap-align:start;height:184px;border-radius:12px;background:var(--paper);color:var(--ink);padding:6px 7px;position:relative;border:3px solid #d9c9a3;text-align:left;display:flex;flex-direction:column;transition:transform .12s}
 .card.sel{transform:translateY(-10px);border-color:var(--sun);box-shadow:0 6px 16px #000a}
 .card.htgt{border-color:var(--rot);box-shadow:0 0 0 3px #b9a0e866}
 .card.cant{opacity:.5}
@@ -84,8 +85,8 @@ p{margin:6px 0;color:var(--body);max-width:34em}
 .card .hand-t{font-size:15.5px;line-height:1.05;margin:4px 0 2px 14px}
 .card.up .hand-t{color:#2f7a1f}
 .card .ty{font-size:10px;color:#7a6145;margin-left:14px}
-.card .art{height:34px;display:grid;place-items:center;flex:none}
-.card .art svg{height:32px;width:50px}
+.card .art{height:56px;display:grid;place-items:center;flex:none}
+.card .art svg{height:54px;width:72px}
 .card .tx{font-size:11px;line-height:1.2;color:#3b2a1b;overflow:hidden;flex:1 1 auto;min-height:0}
 .card.seed{background:#eaf4d6;border-color:#b7d58e}
 .card.remedy{background:#fbe0d6;border-color:#eaa58f}
@@ -113,7 +114,7 @@ p{margin:6px 0;color:var(--body);max-width:34em}
 .relic{font-size:11px;background:#00000044;border-radius:8px;padding:2px 7px;color:var(--sun)}
 .relicbox{background:#00000033;border:2px solid #5d4029;border-radius:14px;padding:10px;text-align:left;width:100%;max-width:340px}
 .relicbox b{color:var(--sun)}
-.price{font-size:13px;color:var(--sun);font-weight:800;margin-top:auto}
+.price{font-size:13px;color:var(--sun);background:var(--ink);font-weight:800;margin-top:auto;align-self:flex-start;border-radius:8px;padding:1px 8px}
 .chars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin:10px 0}
 .char{background:var(--bed);border:2px solid #5d4029;border-radius:16px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .char.on{border-color:var(--sun);box-shadow:0 0 0 3px #ffcf4a44}
@@ -551,7 +552,7 @@ function startTurn(first){
   C.chill = 0;
   drawCards((has('tractor')?6:5) + (first && has('wheelbarrow') ? 2 : 0));
   rollIntents();
-  C.busy = false; C.sel = null;
+  C.busy = false; C.sel = null; C.peek = null;
   renderFight();
 }
 function intentText(t){
@@ -608,13 +609,25 @@ function renderFight(){
     <div class="mid"><div class="day">${Array.from({length:Math.max(C.day,3)},(_,i)=>`<i class="${i<C.day?'':'off'}"></i>`).join('')}</div>
       <div class="piles">Draw ${C.draw.length} · Discard ${C.disc.length} · Compost ${C.compost}/${compostMax()}${C.produce?` · Produce ${produceGold()}g`:''}</div>
       <button class="btn endbtn" id="end" ${C.busy?'disabled':''}>End turn</button></div>
-    <div id="log">${sel ? hint(sel) : 'Tap a card to play it. Ripe crops need a Harvest card.'}</div>
+    <div id="log">${sel ? hint(sel) : 'Tap a card to play it. Tap a bed to see its crop.'}${cropInfo(sel)}</div>
     <div id="hand">${hand}</div>`;
   wireBar();
   $('#end').onclick = endTurn;
   app.querySelectorAll('#hand .card').forEach(el=>el.onclick=()=>tapCard(+el.dataset.i));
   app.querySelectorAll('.threat').forEach(el=>el.onclick=()=>tapTarget('threat',+el.dataset.t));
   app.querySelectorAll('.bed').forEach(el=>el.onclick=()=>tapTarget('bed',+el.dataset.b));
+}
+function bedInfo(b, i){
+  const cr = CROPS[b.crop], mult = b.rotated ? rotationMult() : 1;
+  const st = ripe(b) ? 'ripe' : `${b.g}/${cr.grow} grown`;
+  return `<b>${cr.name}</b> (bed ${i+1}, ${st}${b.rotated?', rotated':''}): ${fxText(cr.fx, mult)}, +${cr.gold}g produce`;
+}
+function cropInfo(sel){
+  if(C.peek!=null && C.beds[C.peek] && C.beds[C.peek].crop) return '<br>' + bedInfo(C.beds[C.peek], C.peek);
+  const showRipe = !sel || def(sel).tgt==='ripe' || def(sel).harvestAll;
+  if(!showRipe) return '';
+  const r = C.beds.map((b,i)=>[b,i]).filter(([b])=>ripe(b));
+  return r.length ? '<br>Ripe: ' + r.map(([b,i])=>bedInfo(b,i)).join('<br>') : '';
 }
 function hint(k){ const c=def(k); return {threat:'Tap a threat', ripe:'Tap a ripe crop', emptybed:'Tap an empty bed', crop:'Tap a bed with a crop', hand:'Tap another card in your hand to compost it', bed:'Tap a bed'}[c.tgt]||''; }
 const TYPE_LABEL = {seed:'Seed', tend:'Tending', remedy:'Remedy', harvest:'Harvest', curse:'Curse', livestock:'Livestock'};
@@ -627,6 +640,7 @@ function cardHTML(k, i, sel=false, cant=false, extra='', htgt=false){
 function flash(msg){ const t=$('#tip'); t.textContent=msg; t.style.display='block'; clearTimeout(flash.t); flash.t=setTimeout(()=>t.style.display='none',1100); }
 function tapCard(i){
   if(C.busy || C.over) return;
+  C.peek = null;
   // hand-targeting: a selected Decompose picks another hand card
   if(C.sel!=null && C.sel!==i && def(C.hand[C.sel]).tgt==='hand'){ play(C.sel,'hand',i); return; }
   const k = C.hand[i], c = def(k);
@@ -644,6 +658,7 @@ function tapCard(i){
   C.sel = i; renderFight();
 }
 function tapTarget(kind, idx){
+  if(kind==='bed' && C.sel==null && !C.busy && !C.over){ C.peek = C.peek===idx ? null : idx; renderFight(); return; }
   if(C.sel==null || C.busy || C.over) return;
   if(!canTarget(C.hand[C.sel], kind, idx)) return;
   play(C.sel, kind, idx);
@@ -693,6 +708,7 @@ function animalAct(a){
   if(a==='goose'){ let best=0, bi=0; C.beds.forEach((b,i)=>{ const d = incoming(i)-b.cover; if(d>best){best=d;bi=i;} }); C.beds[bi].cover += 5; }
 }
 function play(i, kind, idx){
+  C.peek = null;
   const k = C.hand[i], c = def(k);
   let handTarget = null;
   if(kind==='hand') handTarget = C.hand[idx];
