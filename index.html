@@ -12,7 +12,7 @@
    COLOUR and TYPE: deep soil brown, leaf green, tomato red accent; Kalam hand-lettering on packets, Nunito UI
    LAYOUT: portrait phone stack: status, threats, beds, pen, daylight, hand
    Single deliberate dark look (night soil), so no light theme. */
-:root{--soil:#2a1c13;--soil2:#3a281b;--bed:#4b3221;--leaf:#6dbb4a;--tom:#e2462f;--sun:#ffcf4a;--paper:#f6ecd4;--ink:#24180f;--mute:#b9a58a;--frost:#9fd8ff;--rot:#b9a0e8;--text:#f3e6cc;--body:#e8d8b8;color-scheme:dark}
+:root{--sky:#4a7a4a40;--soil:#2a1c13;--soil2:#3a281b;--bed:#4b3221;--leaf:#6dbb4a;--tom:#e2462f;--sun:#ffcf4a;--paper:#f6ecd4;--ink:#24180f;--mute:#b9a58a;--frost:#9fd8ff;--rot:#b9a0e8;--text:#f3e6cc;--body:#e8d8b8;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--soil);color:var(--text);font:600 15px/1.3 Nunito,system-ui,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -39,10 +39,11 @@ p{margin:6px 0;color:var(--body);max-width:34em}
 .btn:disabled{opacity:.4}
 .small{font-size:11px;color:var(--mute)}
 /* combat */
-#threats{display:flex;justify-content:center;gap:6px;padding:8px 8px 0;min-height:150px}
+#threats{display:flex;justify-content:center;gap:6px;padding:8px 8px 6px;min-height:150px;background:linear-gradient(180deg,var(--sky) 0%,transparent 100%)}
 .threat{flex:1;max-width:140px;background:#00000033;border-radius:14px;padding:6px 4px;text-align:center;border:2px solid transparent;position:relative}
 .threat.tgt{border-color:var(--tom);background:#e2462f22}
-.threat svg{width:64px;height:56px}
+.threat svg{width:68px;height:60px;filter:drop-shadow(0 6px 3px #0007);animation:bob 2.4s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
 .threat .nm{font-size:13px;font-weight:800}
 .threat .intent{font-size:11.5px;background:#00000055;border-radius:8px;padding:3px 5px;margin-top:4px;color:#ffd7c9}
 .threat.dead{opacity:.15;pointer-events:none}
@@ -55,18 +56,31 @@ p{margin:6px 0;color:var(--body);max-width:34em}
 .hpbar i{display:block;height:100%;background:var(--tom)}
 .hpbar.debt i{background:#8fbf7a}
 #beds{display:grid;gap:6px;padding:10px 8px 4px}
-.bed{aspect-ratio:.8;max-width:100%;background:var(--bed);border-radius:12px;position:relative;border:2px solid #5d4029;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:4px 2px;box-shadow:inset 0 -10px 0 #3a2617}
-.bed svg{width:78%;height:52%}
-.bed.tgt{border-color:var(--sun);box-shadow:0 0 0 3px #ffcf4a66,inset 0 -10px 0 #3a2617}
-.bed.ripe{border-color:var(--leaf)}
-.bed .lab{font-size:10px;color:var(--mute);text-align:center;line-height:1.1}
+.bed{aspect-ratio:.8;max-width:100%;border-radius:10px;position:relative;border:4px solid #8a5a2b;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:2px 2px 3px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 22% at 50% 82%,#2a1a0e 0 60%,transparent 62%),repeating-linear-gradient(180deg,#5a3c26 0 7px,#4a301e 7px 10px);
+  box-shadow:inset 0 0 0 2px #6b4422,inset 0 10px 12px #0006,0 4px 0 #24160b}
+.bed svg{width:108%;height:76%;overflow:visible;margin-bottom:-6px;flex:none}
+.bed.tgt{border-color:var(--sun);box-shadow:0 0 0 3px #ffcf4a66,inset 0 10px 12px #0006}
+.bed.ripe{border-color:var(--leaf);box-shadow:0 0 12px #6dbb4a88,inset 0 10px 12px #0006}
+.bed.ripe svg{animation:ripe 1.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px #fff3a088)}
+@keyframes ripe{to{transform:translateY(-3px) scale(1.03)}}
+.bed .lab{font-size:10px;color:#d9c8aa;text-align:center;line-height:1.1;position:relative;text-shadow:0 1px 2px #000}
 .bed .cov{position:absolute;top:4px;left:4px;background:#8fc3e8;color:#0d2233;border-radius:8px;padding:1px 6px;font-size:12px;font-weight:800}
 .bed .inc{position:absolute;top:4px;right:4px;background:var(--tom);color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;font-weight:800}
 .bed .rotb{position:absolute;top:26px;left:4px;background:var(--sun);color:var(--ink);border-radius:8px;padding:0 5px;font-size:11px;font-weight:800}
-.bed .gr{font-size:11px;font-weight:800;color:var(--leaf);text-align:center;line-height:1.1}
+.bed .gr{font-size:11px;font-weight:800;color:#b8f08a;text-align:center;line-height:1.1;position:relative;background:#0008;border-radius:6px;padding:0 4px;margin-top:2px}
+.bed .gr:empty{display:none}
 .bed.hit{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-#pen{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px;min-height:6px}
+#pen{display:flex;gap:6px;justify-content:center;align-items:flex-end;flex-wrap:wrap;padding:0 8px;min-height:6px}
+#basket{display:flex;align-items:center;gap:4px;margin-left:auto;font-weight:800;color:var(--sun)}
+#basket svg{width:112px;height:80px;filter:drop-shadow(0 3px 2px #0007)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+.float{position:fixed;font-weight:800;font-size:22px;transform:translate(-50%,-50%);animation:floatUp .95s ease-out forwards;text-shadow:0 2px 0 #000a,0 0 6px #000a;white-space:nowrap}
+.float.dmg{color:#fff}.float.hurt{color:#ff7a5c}.float.rot{color:var(--rot)}
+.float.harvest{color:var(--sun);display:flex;flex-direction:column;align-items:center;font-size:18px}
+.float.harvest svg{width:70px;height:70px;filter:drop-shadow(0 4px 4px #000a)}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
 .animal{display:flex;align-items:center;gap:3px;background:#00000040;border-radius:10px;padding:2px 8px 2px 2px;font-size:11px;font-weight:800}
 .animal svg{width:26px;height:26px}
 .mid{display:flex;align-items:center;gap:10px;padding:4px 12px}
@@ -138,6 +152,7 @@ textarea{width:100%;max-width:460px;height:140px;background:#00000055;color:var(
 <div id="app"></div>
 <div class="overlay" id="ov" hidden></div>
 <div class="tip" id="tip"></div>
+<div id="fx"></div>
 
 <script>
 {
@@ -147,6 +162,7 @@ const rnd = n => Math.random()*n|0, pick = a => a[rnd(a.length)];
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 const SAVE_KEY = 'rootbound.run.v2';
+const SKY = ['#5a8a4a55','#c8902a50','#a4482a55'];  // spring, summer, fall tint behind threats
 
 // ---------- art ----------
 const ART = {
@@ -221,6 +237,44 @@ const ART = {
   event:'<circle cx="50" cy="50" r="38" fill="#ffcf4a"/><text x="50" y="66" font-size="46" font-weight="800" text-anchor="middle" fill="#24180f">?</text>',
 };
 ART.swap = ART.packet;
+ART.egg = '<ellipse cx="50" cy="56" rx="26" ry="32" fill="#f6ecd4"/><ellipse cx="42" cy="44" rx="7" ry="10" fill="#fff" opacity=".6"/>';
+const G = (k, x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})">${ART[k]}</g>`;
+const BASKET_BACK = '<path d="M18 56q32-58 64 0" stroke="#8a5a2b" stroke-width="6" fill="none"/>';
+const BASKET_FRONT = '<path d="M6 56h88l-10 38H16z" fill="#c98a4b"/><path d="M12 68h76M15 80h70" stroke="#a8703a" stroke-width="3"/><path d="M26 56l5 38M42 56l2 38M58 56l-2 38M74 56l-5 38" stroke="#a8703a" stroke-width="3"/><path d="M4 56h92" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>';
+ART.bigbasket = BASKET_BACK + G('kale',2,0,.5) + G('radish',54,0,.42) + G('beans',64,8,.4) + G('tomato',14,14,.5) + G('pepper',46,14,.46) + G('cabbage',28,22,.44) + BASKET_FRONT;
+// growing crop drawn in a bed: grows from sprout to full-size produce
+function bedArt(b){
+  const cr = CROPS[b.crop], p = Math.min(1, b.g/cr.grow), art = CROP_ART[b.crop]||b.crop;
+  const at = (k, sc, op=1) => `<g transform="translate(50 96) scale(${sc}) translate(-50 -96)" opacity="${op}">${ART[k]}</g>`;
+  const tuft = '<path d="M20 96q10-18 22-4q4-16 16-2q10-14 22 6z" fill="#3f8f3a"/>';
+  if(cr.fam==='perennial'){
+    if(p<1) return `<svg viewBox="0 0 100 100">${at('tree', .45+.4*p)}</svg>`;
+    return `<svg viewBox="0 0 100 100">${at('tree',1)}${G(art,22,14,.26)}${G(art,50,8,.26)}${G(art,40,30,.26)}${G(art,60,28,.22)}</svg>`;
+  }
+  if(cr.fam==='fungus'){
+    return `<svg viewBox="0 0 100 100">${p<1 ? at('pin', .5+.4*p) : G('mat',0,22,1)+at(art,1.1)}</svg>`;
+  }
+  if(p<1) return `<svg viewBox="0 0 100 100">${at('sprout', .6+.4*p)}${p>0?at(art, .35+.25*p, .9):''}</svg>`;
+  return `<svg viewBox="0 0 100 100">${at(art,1.15)}${tuft}</svg>`;
+}
+function basketSVG(){
+  const items = C.basket.slice(-9);
+  const spots = [[8,30],[36,28],[64,30],[20,14],[50,12],[34,0],[4,8],[68,10],[52,-6]];
+  return `<svg viewBox="0 -14 100 110">${BASKET_BACK}${items.map((k,i)=>G(k, spots[i][0]-2, spots[i][1]-2, .4)).join('')}${BASKET_FRONT}</svg>`;
+}
+let FXQ = [];
+function pop(sel, html, cls){ FXQ.push({sel, html, cls}); }
+function flushFx(){
+  const layer = $('#fx'); const seen = {};
+  for(const f of FXQ){
+    const el = app.querySelector(f.sel); if(!el) continue;
+    const r = el.getBoundingClientRect(), n = seen[f.sel] = (seen[f.sel]||0)+1;
+    const d = document.createElement('div'); d.className = 'float '+f.cls; d.innerHTML = f.html;
+    d.style.left = (r.left + r.width/2 + (n-1)*16) + 'px'; d.style.top = (r.top + r.height*0.45 - (n-1)*10) + 'px';
+    layer.appendChild(d); setTimeout(()=>d.remove(), 1000);
+  }
+  FXQ = [];
+}
 const svg = (k,a='') => `<svg viewBox="0 0 100 100" ${a}>${ART[k]||''}</svg>`;
 
 // ---------- data: crops ----------
@@ -261,8 +315,8 @@ function fxText(fx, mult=1){
 // text uses {field} placeholders, filled from the (possibly upgraded) card. up = upgrade overrides.
 const CARDS = {
   // common
-  harvest: {name:'Harvest', cost:0, type:'harvest', art:'basket', tgt:'ripe', text:'Pick a ripe crop: trigger its effect and bank its produce.', up:{draw:1, text:'Pick a ripe crop: trigger it and bank produce. Draw 1.'}},
-  bigharvest:{name:'Harvest Day', cost:1, type:'harvest', art:'basket', tgt:'none', harvestAll:1, text:'Harvest EVERY ripe crop.', up:{cost:0}},
+  harvest: {name:'Harvest', cost:0, type:'harvest', art:'bigbasket', tgt:'ripe', text:'Pick a ripe crop: trigger its effect and bank its produce.', up:{draw:1, text:'Pick a ripe crop: trigger it and bank produce. Draw 1.'}},
+  bigharvest:{name:'Harvest Day', cost:1, type:'harvest', art:'bigbasket', tgt:'none', harvestAll:1, text:'Harvest EVERY ripe crop.', up:{cost:0}},
   mulch:   {name:'Mulch', cost:1, type:'tend', art:'mulch', tgt:'bed', cover:6, text:'+{cover} cover on a bed.', up:{cover:9}},
   rowcover:{name:'Row Cover', cost:2, type:'tend', art:'rowcover', tgt:'none', coverAll:5, text:'+{coverAll} cover on every bed.', up:{coverAll:8}},
   fence:   {name:'Fencing', cost:2, type:'tend', art:'fence', tgt:'bed', cover:14, text:'+{cover} cover on a bed.', up:{cover:19}},
@@ -278,7 +332,7 @@ const CARDS = {
   s_radish:{seed:'radish', cost:1}, s_beans:{seed:'beans', cost:1}, s_kale:{seed:'kale', cost:1}, s_tomato:{seed:'tomato', cost:2, name:'Tomato Starts'},
   s_peas:{seed:'peas', cost:1}, s_pepper:{seed:'pepper', cost:1, name:'Pepper Starts'}, s_cabbage:{seed:'cabbage', cost:1},
   succession:{name:'Succession Planting', cost:2, type:'seed', art:'packet', tgt:'none', succession:'radish', text:'Plant a Radish in every empty bed.', up:{cost:1}},
-  rush:    {name:'Market Rush', cost:1, type:'harvest', art:'basket', tgt:'ripe', draw:2, text:'Harvest a ripe crop, then draw {draw}.', up:{draw:3}},
+  rush:    {name:'Market Rush', cost:1, type:'harvest', art:'bigbasket', tgt:'ripe', draw:2, text:'Harvest a ripe crop, then draw {draw}.', up:{draw:3}},
   // orchardist
   s_apple:{seed:'apple', cost:2, name:'Apple Sapling'}, s_berries:{seed:'berries', cost:1, name:'Berry Canes'}, s_plum:{seed:'plum', cost:3, name:'Plum Sapling'},
   pruning: {name:'Pruning', cost:1, type:'tend', art:'shears', tgt:'crop', growCrop:1, cover:4, text:'A crop grows {growCrop} step and gets +{cover} cover.', up:{growCrop:2, text:'A crop grows 2 steps and gets +{cover} cover.'}},
@@ -560,7 +614,7 @@ function mkThreat(k, kind='fight'){
 }
 function startFight(list, kind){
   C = {
-    kind, turn:0, day:3, chill:0, parch:0, compost:0, produce:0, sel:null, busy:false, over:false,
+    basket:[], kind, turn:0, day:3, chill:0, parch:0, compost:0, produce:0, sel:null, busy:false, over:false,
     beds: Array.from({length:R.beds}, ()=>({crop:null, g:0, cover:0, last:null, rotated:false, keep:false})),
     threats: list.map(k=>mkThreat(k, kind)), pen:[],
     draw: shuffle(R.deck), hand:[], disc:[], exh:[], names:list.map(k=>THREATS[k].name).join(' + '), downPay:0,
@@ -646,14 +700,13 @@ function renderFight(){
     ${t.hp>0?`<div class="intent">${intentText(t)}</div>`:''}</div>`).join('');
   const beds = C.beds.map((b,i)=>{
     const inc = incoming(i), cr = b.crop && CROPS[b.crop];
-    let art = '';
-    if(b.crop) art = ripe(b) ? svg(CROP_ART[b.crop]||b.crop) : svg(cr.fam==='perennial'?'tree':cr.fam==='fungus'?'pin':'sprout');
+    const art = b.crop ? bedArt(b) : '';
     const lab = b.last && !b.crop ? `Bed ${i+1} · was ${FAM[b.last]}` : `Bed ${i+1}`;
     return `<div class="bed ${sel&&canTarget(sel,'bed',i)?'tgt':''} ${ripe(b)?'ripe':''}" data-b="${i}">
       ${b.cover?`<span class="cov">${b.cover}${b.keep?'*':''}</span>`:''}${inc?`<span class="inc">-${inc}</span>`:''}${b.crop&&b.rotated?`<span class="rotb" title="Rotated: harvest boosted">Rotated</span>`:''}
       ${art}<div class="gr">${cr ? (ripe(b)?'Ripe!':`${cr.name} ${b.g}/${cr.grow}`) : ''}</div><div class="lab">${lab}</div></div>`;
   }).join('');
-  const pen = C.pen.map(a=>`<span class="animal" title="${ANIMALS[a].text}">${svg(ANIMALS[a].art)}${ANIMALS[a].name}</span>`).join('');
+  const pen = C.pen.map(a=>`<span class="animal" title="${ANIMALS[a].text}">${svg(ANIMALS[a].art)}${ANIMALS[a].name}</span>`).join('') + (C.basket.length ? `<div id="basket" title="Produce banked this fight">${basketSVG()}${produceGold()}g</div>` : '');
   const hand = C.hand.map((k,i)=>cardHTML(k, i, C.sel===i, def(k).cost > C.day, '', sel && canTarget(sel,'hand',i))).join('');
   const label = C.kind==='boss'?'Boss':C.kind==='elite'?'Elite':ACTS[R.act].name+' wk '+(R.floor+1);
   app.innerHTML = bar(`${label} · Turn ${C.turn}`) + `
@@ -661,7 +714,7 @@ function renderFight(){
     <div id="beds" style="grid-template-columns:repeat(${C.beds.length},minmax(0,1fr))">${beds}</div>
     <div id="pen">${pen}</div>
     <div class="mid"><div class="day">${Array.from({length:Math.max(C.day,3)},(_,i)=>`<i class="${i<C.day?'':'off'}"></i>`).join('')}</div>
-      <div class="piles">Draw ${C.draw.length} · Discard ${C.disc.length} · Compost ${C.compost}/${compostMax()}${C.produce?` · Produce ${produceGold()}g`:''}</div>
+      <div class="piles">Draw ${C.draw.length} · Discard ${C.disc.length} · Compost ${C.compost}/${compostMax()}</div>
       <button class="btn endbtn" id="end" ${C.busy?'disabled':''}>End turn</button></div>
     <div id="log">${sel ? hint(sel) : 'Tap a card to play it. Tap a bed to see its crop.'}${cropInfo(sel)}</div>
     <div id="hand">${hand}</div>`;
@@ -670,6 +723,8 @@ function renderFight(){
   app.querySelectorAll('#hand .card').forEach(el=>el.onclick=()=>tapCard(+el.dataset.i));
   app.querySelectorAll('.threat').forEach(el=>el.onclick=()=>tapTarget('threat',+el.dataset.t));
   app.querySelectorAll('.bed').forEach(el=>el.onclick=()=>tapTarget('bed',+el.dataset.b));
+  app.style.setProperty('--sky', SKY[R.act]);
+  flushFx();
 }
 function bedInfo(b, i){
   const cr = CROPS[b.crop], mult = b.rotated ? rotationMult() : 1;
@@ -717,7 +772,7 @@ function tapTarget(kind, idx){
   if(!canTarget(C.hand[C.sel], kind, idx)) return;
   play(C.sel, kind, idx);
 }
-function dmgThreat(t, n){ if(!t || t.hp<=0 || t.debt) return; t.hp -= n; }
+function dmgThreat(t, n){ if(!t || t.hp<=0 || t.debt) return; t.hp -= n; pop(`.threat[data-t="${C.threats.indexOf(t)}"]`, `-${n}`, 'dmg'); }
 function addRot(t, n){ if(!t || t.hp<=0 || t.debt) return; t.rot += n; }
 const weakest = () => { const l = fightable(); return l.length ? l.reduce((a,t)=>t.hp<a.hp?t:a) : null; };
 const strongest = () => { const l = fightable(); return l.length ? l.reduce((a,t)=>t.hp>a.hp?t:a) : null; };
@@ -745,6 +800,8 @@ function harvestBed(b){
   if(fx.draw) drawCards(fx.draw);
   if(fx.day) C.day += fx.day;
   bankProduce(cr.gold);
+  C.basket.push(CROP_ART[k]||k);
+  pop(`.bed[data-b="${C.beds.indexOf(b)}"]`, svg(CROP_ART[k]||k) + `+${cr.gold}g`, 'harvest');
   R.stats.harvests++;
   if(cr.regrow){ b.g = cr.grow - cr.regrow; b.rotated = false; }
   else { b.last = cr.fam; b.crop = null; b.g = 0; b.rotated = false; }
@@ -756,7 +813,7 @@ function compostCard(k){
   if(C.compost >= compostMax()){ C.compost -= compostMax(); C.day++; flash('Compost ready: +1 daylight'); }
 }
 function animalAct(a){
-  if(a==='chicken'){ const l = fightable(); if(l.length) dmgThreat(pick(l), 3); bankProduce(1); }
+  if(a==='chicken'){ const l = fightable(); if(l.length) dmgThreat(pick(l), 3); bankProduce(1); C.basket.push('egg'); }
   if(a==='goat'){ dmgThreat(strongest(), 5); const g = C.beds.filter(b=>b.crop && !ripe(b)); if(g.length) pick(g).g++; }
   if(a==='duck'){ dmgThreat(weakest(), 4); }
   if(a==='goose'){ let best=0, bi=0; C.beds.forEach((b,i)=>{ const d = incoming(i)-b.cover; if(d>best){best=d;bi=i;} }); C.beds[bi].cover += 5; }
@@ -786,7 +843,7 @@ function play(i, kind, idx){
   if(c.growPerennial) C.beds.forEach(b=>{ if(b.crop && CROPS[b.crop].fam==='perennial') b.g++; });
   if(c.animal) C.pen.push(c.animal);
   if(c.animalsAct) C.pen.forEach(animalAct);
-  if(c.eggs) bankProduce(c.eggs * C.pen.length);
+  if(c.eggs && C.pen.length){ bankProduce(c.eggs * C.pen.length); C.basket.push('egg','egg'); }
   if(c.tgt==='ripe') harvestBed(B);
   if(c.harvestAll) C.beds.filter(ripe).forEach(harvestBed);
   if(c.draw) drawCards(c.draw);
@@ -811,7 +868,7 @@ async function endTurn(){
   if(C.pen.length){ C.pen.forEach(animalAct); renderFight(); await sleep(300); if(checkWin()) return; }
   // rot ticks
   let rotted = false;
-  C.threats.forEach(t=>{ if(t.hp>0 && t.rot>0){ t.hp -= t.rot; t.rot--; rotted = true; } });
+  C.threats.forEach(t=>{ if(t.hp>0 && t.rot>0){ t.hp -= t.rot; pop(`.threat[data-t="${C.threats.indexOf(t)}"]`, `-${t.rot}`, 'rot'); t.rot--; rotted = true; } });
   if(rotted){ renderFight(); await sleep(300); if(checkWin()) return; }
   renderFight();
   for(const t of C.threats){
@@ -824,7 +881,7 @@ async function endTurn(){
         const blocked = Math.min(b.cover, d); b.cover -= blocked; d -= blocked;
         if(d>0){
           if(b.crop){ if(CROPS[b.crop].fam==='perennial' && has('deeproots')) b.g = 0; else { b.last = CROPS[b.crop].fam; b.crop=null; b.g=0; b.rotated=false; } }
-          R.soil -= d;
+          R.soil -= d; pop(`.bed[data-b="${bi}"]`, `-${d}`, 'hurt');
         }
       }
     }
@@ -935,7 +992,7 @@ function showEnd(win){
   C = null;
   const res = settleRun(win);
   const text = summary(win) + `\nScore ${res.score}`;
-  app.innerHTML = `<div class="screen center">${svg(win?'tomato':'weed','width="110" height="110"')}
+  app.innerHTML = `<div class="screen center">${svg(win?'bigbasket':'weed','width="140" height="130"')}
     <h1>${win?'The farm made it':'The farm went fallow'}</h1>
     <p>${win?'You paid off the Bank Note and brought in a full season.':`Your soil gave out in ${ACTS[R.act].name}, week ${R.floor+1}${R.stats.cause&&R.stats.cause!=='Abandoned'?`, to ${R.stats.cause}`:''}.`}</p>
     <div class="relicbox" style="max-width:360px"><b>Score ${res.score}</b> · ${CHARS[res.f].name}
@@ -1070,7 +1127,7 @@ function showWelcome(next){
 // ---------- title & character select ----------
 function title(){
   const saved = loadSave();
-  app.innerHTML = `<div class="screen center">${svg('tomato','width="100" height="100"')}<h1>Rootbound</h1>
+  app.innerHTML = `<div class="screen center">${svg('bigbasket','width="170" height="150"')}<h1>Rootbound</h1>
     <p>Grow, protect and harvest your way through a full season. Plant seeds in your beds, cover them against pests, and pick ripe crops for big effects. If your Soil Health runs out, the farm goes fallow.</p>
     <ul class="rules">
       <li><b>Daylight</b> pays for cards: 3 a turn.</li>
