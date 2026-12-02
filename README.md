@@ -4,7 +4,7 @@ A roguelite deckbuilder about running a small organic farm through one growing s
 
 ## Play
 
-Open `index.html` in a browser. It is a single self-contained page (fonts load from Google Fonts).
+Play online at https://a2burger.github.io/Rootbound/ (once GitHub Pages is on), or open `index.html` in a browser. It is a single self-contained page (fonts load from Google Fonts).
 
 ## What's in the playtest build (v2)
 

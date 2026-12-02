@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Keeps any GitHub Actions used by this repo up to date.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
