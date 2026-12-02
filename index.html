@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rootbound</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: earthy, tactile, a little scrappy; a season you might lose
+   IDEA: seed packets dealt onto a worked garden plot
+   PICTURE: the plot itself: beds of dark soil, pests looming above
+   COLOUR and TYPE: deep soil brown, leaf green, tomato red accent; Kalam hand-lettering on packets, Nunito UI
+   LAYOUT: portrait phone stack: status, threats, beds, pen, daylight, hand
+   Single deliberate dark look (night soil), so no light theme. */
+:root{--sky:#4a7a4a40;--soil:#2a1c13;--soil2:#3a281b;--bed:#4b3221;--leaf:#6dbb4a;--tom:#e2462f;--sun:#ffcf4a;--paper:#f6ecd4;--ink:#24180f;--mute:#b9a58a;--frost:#9fd8ff;--rot:#b9a0e8;--text:#f3e6cc;--body:#e8d8b8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--soil);color:var(--text);font:600 15px/1.3 Nunito,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.bar{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--soil2);font-weight:800;font-size:14px;flex-wrap:wrap}
+.bar .grow{flex:1}
+.hp{display:flex;align-items:center;gap:6px}
+.meter{height:8px;border-radius:9px;background:#00000055;overflow:hidden;width:70px}
+.meter i{display:block;height:100%;background:var(--leaf)}
+.gold{color:var(--sun)}
+.pill{border:0;background:#00000044;border-radius:9px;padding:3px 8px;font-size:12px;font-weight:800}
+h1,h2,h3,.hand-t{font-family:Kalam,cursive;font-weight:700}
+.screen{flex:1;display:flex;flex-direction:column;overflow:auto;padding:14px}
+.center{align-items:center;text-align:center}
+.center>:first-child{margin-top:auto}.center>:last-child{margin-bottom:auto}
+h1{font-size:52px;line-height:1;margin:0;color:var(--leaf)}
+h2{font-size:30px;margin:6px 0 10px;line-height:1.05;text-wrap:balance}
+h3{font-size:21px;margin:4px 0}
+p{margin:6px 0;color:var(--body);max-width:34em}
+.btn{border:0;border-radius:14px;padding:13px 20px;background:var(--leaf);color:#14240c;font-weight:800;min-height:48px;box-shadow:0 4px 0 #3f7a27}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #3f7a27}
+.btn.alt{background:#5a4231;color:var(--text);box-shadow:0 4px 0 #2e2016}
+.btn:disabled{opacity:.4}
+.small{font-size:11px;color:var(--mute)}
+/* combat */
+#threats{display:flex;justify-content:center;gap:6px;padding:8px 8px 6px;min-height:150px;background:linear-gradient(180deg,var(--sky) 0%,transparent 100%)}
+.threat{flex:1;max-width:140px;background:#00000033;border-radius:14px;padding:6px 4px;text-align:center;border:2px solid transparent;position:relative}
+.threat.tgt{border-color:var(--tom);background:#e2462f22}
+.threat svg{width:68px;height:60px;filter:drop-shadow(0 6px 3px #0007);animation:bob 2.4s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+.threat .nm{font-size:13px;font-weight:800}
+.threat .intent{font-size:11.5px;background:#00000055;border-radius:8px;padding:3px 5px;margin-top:4px;color:#ffd7c9}
+.threat.dead{opacity:.15;pointer-events:none}
+.threat .st{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+.tag{font-size:10.5px;border-radius:6px;padding:0 5px;font-weight:800}
+.tag.rot{background:var(--rot);color:#241a3a}
+.tag.str{background:var(--tom);color:#fff}
+.tag.imm{background:#8fbf7a;color:#16300c}
+.hpbar{height:6px;background:#00000066;border-radius:6px;overflow:hidden;margin:3px 0}
+.hpbar i{display:block;height:100%;background:var(--tom)}
+.hpbar.debt i{background:#8fbf7a}
+#beds{display:grid;gap:6px;padding:10px 8px 4px}
+.bed{aspect-ratio:.8;max-width:100%;border-radius:10px;position:relative;border:4px solid #8a5a2b;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:2px 2px 3px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 22% at 50% 82%,#2a1a0e 0 60%,transparent 62%),repeating-linear-gradient(180deg,#5a3c26 0 7px,#4a301e 7px 10px);
+  box-shadow:inset 0 0 0 2px #6b4422,inset 0 10px 12px #0006,0 4px 0 #24160b}
+.bed svg{width:108%;height:76%;overflow:visible;margin-bottom:-6px;flex:none}
+.bed.tgt{border-color:var(--sun);box-shadow:0 0 0 3px #ffcf4a66,inset 0 10px 12px #0006}
+.bed.ripe{border-color:var(--leaf);box-shadow:0 0 12px #6dbb4a88,inset 0 10px 12px #0006}
+.bed.ripe svg{animation:ripe 1.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px #fff3a088)}
+@keyframes ripe{to{transform:translateY(-3px) scale(1.03)}}
+.bed .lab{font-size:10px;color:#d9c8aa;text-align:center;line-height:1.1;position:relative;text-shadow:0 1px 2px #000}
+.bed .cov{position:absolute;top:4px;left:4px;background:#8fc3e8;color:#0d2233;border-radius:8px;padding:1px 6px;font-size:12px;font-weight:800}
+.bed .inc{position:absolute;top:4px;right:4px;background:var(--tom);color:#fff;border-radius:8px;padding:1px 6px;font-size:12px;font-weight:800}
+.bed .rotb{position:absolute;top:26px;left:4px;background:var(--sun);color:var(--ink);border-radius:8px;padding:0 5px;font-size:11px;font-weight:800}
+.bed .gr{font-size:11px;font-weight:800;color:#b8f08a;text-align:center;line-height:1.1;position:relative;background:#0008;border-radius:6px;padding:0 4px;margin-top:2px}
+.bed .gr:empty{display:none}
+.bed.hit{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#pen{display:flex;gap:6px;justify-content:center;align-items:flex-end;flex-wrap:wrap;padding:0 8px;min-height:6px}
+#basket{display:flex;align-items:center;gap:4px;margin-left:auto;font-weight:800;color:var(--sun)}
+#basket svg{width:112px;height:80px;filter:drop-shadow(0 3px 2px #0007)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+.float{position:fixed;font-weight:800;font-size:22px;transform:translate(-50%,-50%);animation:floatUp .95s ease-out forwards;text-shadow:0 2px 0 #000a,0 0 6px #000a;white-space:nowrap}
+.float.dmg{color:#fff}.float.hurt{color:#ff7a5c}.float.rot{color:var(--rot)}
+.float.harvest{color:var(--sun);display:flex;flex-direction:column;align-items:center;font-size:18px}
+.float.harvest svg{width:70px;height:70px;filter:drop-shadow(0 4px 4px #000a)}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+.animal{display:flex;align-items:center;gap:3px;background:#00000040;border-radius:10px;padding:2px 8px 2px 2px;font-size:11px;font-weight:800}
+.animal svg{width:26px;height:26px}
+.mid{display:flex;align-items:center;gap:10px;padding:4px 12px}
+.day{display:flex;gap:5px}
+.day i{width:22px;height:22px;border-radius:50%;background:var(--sun);box-shadow:0 0 10px #ffcf4a88}
+.day i.off{background:#5a4231;box-shadow:none}
+.piles{flex:1;font-size:12px;color:var(--mute);text-align:center}
+#log{font-size:12.5px;color:#ffd7c9;text-align:center;min-height:18px;padding:0 10px}
+#log b{color:var(--leaf)}
+#hand{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 14px;scroll-snap-type:x mandatory;margin-top:auto}
+.card{flex:0 0 112px;scroll-snap-align:start;height:184px;border-radius:12px;background:var(--paper);color:var(--ink);padding:6px 7px;position:relative;border:3px solid #d9c9a3;text-align:left;display:flex;flex-direction:column;transition:transform .12s}
+.card.sel{transform:translateY(-10px);border-color:var(--sun);box-shadow:0 6px 16px #000a}
+.card.htgt{border-color:var(--rot);box-shadow:0 0 0 3px #b9a0e866}
+.card.cant{opacity:.5}
+.card .cost{position:absolute;top:-8px;left:-8px;width:28px;height:28px;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;font-weight:800;border:2px solid var(--soil)}
+.card .hand-t{font-size:15.5px;line-height:1.05;margin:4px 0 2px 14px}
+.card.up .hand-t{color:#2f7a1f}
+.card .ty{font-size:10px;color:#7a6145;margin-left:14px}
+.card .art{height:56px;display:grid;place-items:center;flex:none}
+.card .art svg{height:54px;width:72px}
+.card .tx{font-size:11px;line-height:1.2;color:#3b2a1b;overflow:hidden;flex:1 1 auto;min-height:0}
+.card.seed{background:#eaf4d6;border-color:#b7d58e}
+.card.remedy{background:#fbe0d6;border-color:#eaa58f}
+.card.tend{background:#dcecf6;border-color:#9fc6e0}
+.card.harvest{background:#fff1c4;border-color:#e8c86a}
+.card.livestock{background:#f4e6d0;border-color:#d4a86a}
+.card.fungus{background:#ece4f6;border-color:#b9a0e8}
+.card.curse{background:#5b6b3a;border-color:#3d4a24;color:#e8f0d0}
+.card.curse .tx,.card.curse .ty{color:#d8e4b8}
+.endbtn{min-width:100px}
+/* map */
+.floors{display:flex;flex-direction:column-reverse;gap:12px;padding:10px 0}
+.floor{display:flex;justify-content:center;gap:10px;align-items:center}
+.floor .fl{width:52px;font-size:12px;color:var(--mute);text-align:right}
+.node{width:84px;min-height:74px;border-radius:16px;border:2px solid #5d4029;background:var(--bed);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:800;padding:4px}
+.node svg{width:30px;height:30px}
+.node.open{border-color:var(--sun);box-shadow:0 0 0 3px #ffcf4a44;animation:glow 1.4s infinite alternate}
+.node.past{opacity:.35}
+.node.locked{opacity:.55}
+@keyframes glow{to{box-shadow:0 0 0 6px #ffcf4a22}}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 8px;justify-items:center;margin:12px 0;width:100%}
+.choices .card{width:100%;max-width:130px;flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.relics{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.relic{font-size:11px;background:#00000044;border-radius:8px;padding:2px 7px;color:var(--sun)}
+.relicbox{background:#00000033;border:2px solid #5d4029;border-radius:14px;padding:10px;text-align:left;width:100%;max-width:340px}
+.relicbox b{color:var(--sun)}
+.price{font-size:13px;color:var(--sun);background:var(--ink);font-weight:800;margin-top:auto;align-self:flex-start;border-radius:8px;padding:1px 8px}
+.chars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin:10px 0}
+.char{background:var(--bed);border:2px solid #5d4029;border-radius:16px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.char.on{border-color:var(--sun);box-shadow:0 0 0 3px #ffcf4a44}
+.char svg{width:44px;height:44px}
+.char .nm{font-family:Kalam,cursive;font-size:20px;color:var(--leaf);line-height:1}
+.char .d{font-size:12px;color:var(--body)}
+.seg{display:flex;gap:4px;background:#00000044;border-radius:12px;padding:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:6px 12px;font-weight:800;font-size:13px}
+.seg button.on{background:var(--leaf);color:#14240c}
+.rules{text-align:left;font-size:13px;max-width:30em}
+.rules li{margin:3px 0;color:var(--body)}
+.overlay{position:fixed;inset:0;background:#120c08ee;z-index:8;display:flex;flex-direction:column;padding:14px;overflow:auto}
+.overlay[hidden]{display:none}
+textarea{width:100%;max-width:460px;height:140px;background:#00000055;color:var(--text);border:1px solid #5d4029;border-radius:10px;font:12px/1.35 ui-monospace,monospace;padding:8px;user-select:text;-webkit-user-select:text}
+.tip{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);padding:14px 18px;border-radius:14px;font-weight:800;font-size:18px;z-index:9;display:none;box-shadow:0 10px 30px #000c;text-align:center;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div class="overlay" id="ov" hidden></div>
+<div class="tip" id="tip"></div>
+<div id="fx"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const rnd = n => Math.random()*n|0, pick = a => a[rnd(a.length)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const SAVE_KEY = 'rootbound.run.v2';
+const SKY = ['#5a8a4a55','#c8902a50','#a4482a55'];  // spring, summer, fall tint behind threats
+
+// ---------- art ----------
+const ART = {
+  radish:'<path d="M30 30q20-6 40 0q4 30-20 46q-24-16-20-46z" fill="#e0457b"/><path d="M50 76v14" stroke="#e8d8c8" stroke-width="3"/><path d="M50 30q-12-20-4-26q4 10 4 26q4-20 14-24q-4 12-14 24" fill="#5bb547"/>',
+  beans:'<path d="M50 90V20" stroke="#3d9a3a" stroke-width="4"/><path d="M50 40q-20 0-22-14q18 0 22 14M50 60q20 0 22-14q-18 0-22 14" fill="#5bb547"/><path d="M40 50q-4 20 4 34M62 66q4 16-2 26" stroke="#7fd05a" stroke-width="6" fill="none" stroke-linecap="round"/>',
+  tomato:'<circle cx="50" cy="58" r="30" fill="#e2462f"/><circle cx="40" cy="48" r="7" fill="#fff" opacity=".3"/><path d="M36 30q14 8 28 0q-6 8-14 8t-14-8" fill="#3d9a3a"/>',
+  kale:'<path d="M50 90V40" stroke="#2f7a3a" stroke-width="5"/><path d="M50 60q-30-4-30-30q20 4 30 30M50 50q30-6 28-34q-22 6-28 34M50 40q-6-20 0-34q8 14 0 34" fill="#3f9d4f" stroke="#2f7a3a" stroke-width="2"/>',
+  peas:'<path d="M16 60q34-30 68 0q-34 14-68 0z" fill="#6dbb4a"/><g fill="#a8e07a"><circle cx="34" cy="58" r="6"/><circle cx="50" cy="56" r="6"/><circle cx="66" cy="58" r="6"/></g>',
+  pepper:'<path d="M40 30q-14 10-10 34q6 26 22 26q14-4 14-26q0-28-12-34z" fill="#e2462f"/><path d="M48 30q0-12 8-18" stroke="#3d9a3a" stroke-width="5" fill="none"/>',
+  cabbage:'<circle cx="50" cy="56" r="32" fill="#9fcf6a"/><path d="M50 24q-20 20 0 64M50 24q20 20 0 64M22 50q28 4 56 0" stroke="#6a9a3a" stroke-width="3" fill="none"/>',
+  apple:'<path d="M50 34q-30-10-30 22q0 30 30 34q30-4 30-34q0-32-30-22z" fill="#d33a2c"/><path d="M50 34q0-14 6-20" stroke="#6a4a2a" stroke-width="4" fill="none"/><path d="M56 22q14-6 18 4q-12 4-18-4" fill="#5bb547"/>',
+  berries:'<g fill="#7a2a6a"><circle cx="36" cy="52" r="10"/><circle cx="56" cy="48" r="10"/><circle cx="46" cy="68" r="10"/><circle cx="66" cy="66" r="10"/></g><path d="M50 40q0-20 20-24" stroke="#3d9a3a" stroke-width="4" fill="none"/>',
+  plum:'<ellipse cx="50" cy="60" rx="26" ry="28" fill="#5a3a8a"/><path d="M50 34q-4 26 0 52" stroke="#4a2a7a" stroke-width="2" fill="none"/><path d="M50 32q2-14 12-18q-2 12-12 18" fill="#5bb547"/>',
+  tree:'<rect x="46" y="54" width="8" height="36" fill="#7a5a3a"/><circle cx="50" cy="44" r="22" fill="#4a9a4a"/><circle cx="40" cy="38" r="10" fill="#5aaa5a"/>',
+  oyster:'<path d="M20 60q10-36 50-34q14 8 6 22q-20 2-30 22z" fill="#d8d0c0"/><path d="M30 76q10-26 50-24q6 14-8 20q-20 0-30 14z" fill="#c8c0b0"/>',
+  shiitake:'<path d="M16 54q34-44 68 0z" fill="#8a5a3a"/><rect x="44" y="52" width="12" height="34" rx="5" fill="#e8d8c0"/><g fill="#c9a27a"><circle cx="34" cy="44" r="3"/><circle cx="52" cy="36" r="3"/><circle cx="66" cy="44" r="3"/></g>',
+  reishi:'<path d="M14 60q36-40 72 0q-36 10-72 0z" fill="#b8402a"/><path d="M24 60q26-24 52 0" stroke="#e89a4a" stroke-width="4" fill="none"/><rect x="46" y="62" width="8" height="26" fill="#7a3a2a"/>',
+  pin:'<path d="M30 70q20-30 40 0z" fill="#d8c8b8"/><rect x="46" y="68" width="8" height="18" fill="#e8d8c0"/>',
+  sprout:'<path d="M50 90V56" stroke="#3d9a3a" stroke-width="5"/><path d="M50 62q-18-2-22-18q18 0 22 18M50 58q16-4 20-18q-18 2-20 18" fill="#5bb547"/>',
+  mulch:'<path d="M10 80q40-30 80 0z" fill="#9a6a3a"/><path d="M20 74l10-4M40 66l12-2M60 68l10 4M30 78l8 2" stroke="#d9a25e" stroke-width="3"/>',
+  rowcover:'<path d="M10 80Q50 10 90 80" fill="#dff1fb" stroke="#9fc6e0" stroke-width="3"/><path d="M30 80q20-30 40 0" fill="#5bb547"/>',
+  fence:'<g fill="#c99a5b"><rect x="14" y="30" width="10" height="56"/><rect x="45" y="30" width="10" height="56"/><rect x="76" y="30" width="10" height="56"/></g><rect x="8" y="44" width="84" height="8" fill="#a97b40"/><rect x="8" y="66" width="84" height="8" fill="#a97b40"/>',
+  ladybug:'<circle cx="50" cy="56" r="28" fill="#e2462f"/><path d="M50 28v56" stroke="#24180f" stroke-width="3"/><circle cx="50" cy="28" r="12" fill="#24180f"/><g fill="#24180f"><circle cx="38" cy="50" r="5"/><circle cx="62" cy="50" r="5"/><circle cx="40" cy="68" r="4"/><circle cx="60" cy="68" r="4"/></g>',
+  hand:'<path d="M30 90V50q0-8 7-8t7 8V30q0-8 7-8t7 8v10q0-8 7-8t7 8v34q0 16-16 16z" fill="#e8b98e" stroke="#a87a52" stroke-width="3"/>',
+  spray:'<rect x="34" y="40" width="30" height="50" rx="6" fill="#4caf50"/><rect x="40" y="24" width="18" height="16" fill="#2e7d32"/><path d="M58 28h18" stroke="#2e7d32" stroke-width="5"/><g fill="#a5d6a7"><circle cx="84" cy="22" r="3"/><circle cx="88" cy="32" r="3"/><circle cx="82" cy="40" r="2"/></g>',
+  dog:'<ellipse cx="46" cy="62" rx="30" ry="18" fill="#c8894b"/><circle cx="72" cy="44" r="15" fill="#c8894b"/><ellipse cx="62" cy="36" rx="6" ry="11" fill="#8a5a2b" transform="rotate(20 62 36)"/><circle cx="85" cy="47" r="4" fill="#24180f"/><circle cx="74" cy="40" r="3" fill="#24180f"/><path d="M28 76v14M44 78v12M58 78v12" stroke="#c8894b" stroke-width="7"/>',
+  basket:'<path d="M18 46h64l-8 40H26z" fill="#c98a4b"/><path d="M28 46q22-36 44 0" stroke="#8a5a2b" stroke-width="5" fill="none"/><circle cx="40" cy="44" r="9" fill="#e2462f"/><circle cx="58" cy="42" r="9" fill="#e0457b"/>',
+  compost:'<path d="M14 86l10-40h52l10 40z" fill="#5a4231"/><path d="M24 46q26-14 52 0" fill="#7a5a3a"/><path d="M36 40q4-10 10-6M56 38q6-8 10-2" stroke="#7fd05a" stroke-width="4" fill="none"/>',
+  coffee:'<rect x="26" y="36" width="40" height="46" rx="8" fill="#f6ecd4" stroke="#7a5a3a" stroke-width="3"/><path d="M66 46q14 0 14 12t-14 12" stroke="#7a5a3a" stroke-width="5" fill="none"/><path d="M38 28q-4-8 2-14M52 28q-4-8 2-14" stroke="#cbb" stroke-width="3" fill="none"/>',
+  can:'<path d="M26 44h40v40H26z" fill="#5aa0c8"/><path d="M66 52l24-16" stroke="#5aa0c8" stroke-width="7"/><path d="M30 44q16-24 32 0" stroke="#3a7aa0" stroke-width="5" fill="none"/><g fill="#9fd8ff"><circle cx="92" cy="44" r="2"/><circle cx="88" cy="52" r="2"/></g>',
+  drip:'<path d="M8 40h84" stroke="#3a3a3a" stroke-width="6"/><g fill="#9fd8ff"><path d="M24 50q-6 10 0 14q6-4 0-14z"/><path d="M50 50q-6 10 0 14q6-4 0-14z"/><path d="M76 50q-6 10 0 14q6-4 0-14z"/></g><path d="M10 84h80" stroke="#5bb547" stroke-width="8"/>',
+  packet:'<rect x="24" y="14" width="52" height="72" rx="4" fill="#f6ecd4" stroke="#b7d58e" stroke-width="3"/><circle cx="50" cy="44" r="14" fill="#6dbb4a"/><path d="M30 70h40M30 78h28" stroke="#7a6145" stroke-width="3"/>',
+  shears:'<circle cx="30" cy="70" r="10" fill="none" stroke="#e2462f" stroke-width="5"/><circle cx="50" cy="80" r="10" fill="none" stroke="#e2462f" stroke-width="5"/><path d="M36 62l40-46M48 70l38-34" stroke="#a8a8b0" stroke-width="6" stroke-linecap="round"/>',
+  treeguard:'<rect x="34" y="20" width="32" height="70" rx="4" fill="#dff1fb" stroke="#9fc6e0" stroke-width="3"/><rect x="46" y="30" width="8" height="60" fill="#7a5a3a"/>',
+  ladder:'<path d="M30 90L40 10M70 90L80 10" stroke="#c99a5b" stroke-width="6"/><path d="M32 74h40M34 56h40M37 38h40M39 22h40" stroke="#a97b40" stroke-width="5"/>',
+  chicken:'<ellipse cx="46" cy="60" rx="28" ry="22" fill="#f6ecd4"/><circle cx="70" cy="38" r="12" fill="#f6ecd4"/><path d="M66 24q4-8 8 0q4-6 6 2" fill="#e2462f"/><path d="M82 38l8 3-8 3z" fill="#ffcf4a"/><circle cx="72" cy="36" r="2" fill="#24180f"/><path d="M40 82v8M52 82v8" stroke="#ffcf4a" stroke-width="3"/><path d="M18 52q-6-12 4-16" stroke="#e8d8b8" stroke-width="6" fill="none"/>',
+  goat:'<ellipse cx="44" cy="58" rx="28" ry="16" fill="#e8e0d0"/><path d="M66 50l8-20" stroke="#e8e0d0" stroke-width="10"/><ellipse cx="78" cy="30" rx="10" ry="8" fill="#e8e0d0"/><path d="M74 22q-4-12 6-14M82 22q4-12 12-10" stroke="#8a7a64" stroke-width="3" fill="none"/><circle cx="81" cy="28" r="2" fill="#24180f"/><path d="M24 72v16M36 72v16M52 72v16M62 70v16" stroke="#e8e0d0" stroke-width="5"/>',
+  duck:'<ellipse cx="44" cy="62" rx="28" ry="18" fill="#f6ecd4"/><circle cx="68" cy="38" r="12" fill="#3d9a5a"/><path d="M78 38l14 2-14 6z" fill="#ffb02e"/><circle cx="70" cy="35" r="2" fill="#24180f"/><path d="M58 48l6-4" stroke="#f6ecd4" stroke-width="8"/>',
+  goose:'<ellipse cx="40" cy="66" rx="26" ry="16" fill="#e8e8e8"/><path d="M58 60q8-20 4-40" stroke="#e8e8e8" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="62" cy="20" r="8" fill="#e8e8e8"/><path d="M68 20l14 2-14 4z" fill="#ff8a2e"/><circle cx="63" cy="18" r="2" fill="#24180f"/>',
+  manure:'<path d="M20 84q30-44 60 0z" fill="#6a4a2a"/><path d="M34 70q16-24 32 0z" fill="#7a5a3a"/><path d="M44 58q6-14 12 0z" fill="#8a6a4a"/><path d="M30 40q4-8 0-14M50 34q4-8 0-14M70 40q4-8 0-14" stroke="#9a8a6a" stroke-width="3" fill="none"/>',
+  eggs:'<path d="M14 60h72l-8 26H22z" fill="#c98a4b"/><g fill="#f6ecd4"><ellipse cx="36" cy="54" rx="9" ry="12"/><ellipse cx="54" cy="52" rx="9" ry="12"/><ellipse cx="70" cy="56" rx="8" ry="11"/></g>',
+  feed:'<path d="M30 30h40l6 56H24z" fill="#d9c08a"/><g fill="#ffcf4a"><circle cx="20" cy="80" r="3"/><circle cx="84" cy="74" r="3"/><circle cx="12" cy="66" r="2"/></g>',
+  spore:'<g fill="#c9b8e8"><circle cx="30" cy="40" r="6"/><circle cx="52" cy="28" r="4"/><circle cx="70" cy="46" r="7"/><circle cx="44" cy="60" r="5"/><circle cx="62" cy="72" r="4"/><circle cx="34" cy="80" r="3"/></g>',
+  mat:'<path d="M10 70h80" stroke="#5a4231" stroke-width="16"/><path d="M14 62q10-14 20 0t20 0 20 0 18 0M20 78q10 10 20 0t20 0 20 0" stroke="#e8e0f0" stroke-width="2" fill="none"/>',
+  fester:'<circle cx="50" cy="54" r="30" fill="#7a6a9a"/><g fill="#c9b8e8"><circle cx="40" cy="46" r="6"/><circle cx="60" cy="60" r="8"/><circle cx="52" cy="38" r="3"/></g>',
+  weed:'<path d="M50 90L40 40l10 20 6-36 4 40 14-30-6 56z" fill="#7a8d3a"/><path d="M30 90q-10-30 6-40" stroke="#7a8d3a" stroke-width="5" fill="none"/>',
+  aphid:'<ellipse cx="50" cy="56" rx="26" ry="20" fill="#9ccc4a"/><circle cx="74" cy="48" r="10" fill="#9ccc4a"/><circle cx="77" cy="45" r="2.5" fill="#24180f"/><path d="M34 72l-8 12M48 74l-2 14M62 72l6 12M80 40l8-12" stroke="#5a7a20" stroke-width="3"/>',
+  slug:'<path d="M12 74q10-24 40-24q30 0 38 20q-2 8-12 8H18q-8 0-6-4z" fill="#b08a5a"/><path d="M80 52l6-14M72 50l2-14" stroke="#b08a5a" stroke-width="4"/><circle cx="86" cy="37" r="3" fill="#24180f"/><circle cx="74" cy="35" r="3" fill="#24180f"/>',
+  weedpatch:'<path d="M20 90L14 30l14 30 8-46 8 48 8-40 6 44 12-36 2 60z" fill="#7a8d3a"/><circle cx="32" cy="40" r="5" fill="#ffe14d"/><circle cx="64" cy="34" r="5" fill="#ffe14d"/>',
+  deer:'<ellipse cx="44" cy="58" rx="28" ry="16" fill="#a8743f"/><path d="M66 50l10-22" stroke="#a8743f" stroke-width="10"/><ellipse cx="80" cy="26" rx="10" ry="8" fill="#a8743f"/><path d="M76 18l-6-12M76 14l-8-2M84 18l6-12M86 12l8-2" stroke="#6b4a2a" stroke-width="3"/><circle cx="82" cy="24" r="2" fill="#24180f"/><path d="M26 72v18M38 72v18M54 72v18M64 70v18" stroke="#a8743f" stroke-width="6"/>',
+  groundhog:'<ellipse cx="50" cy="60" rx="28" ry="30" fill="#8a6237"/><circle cx="50" cy="32" r="18" fill="#8a6237"/><ellipse cx="50" cy="40" rx="9" ry="6" fill="#c9a878"/><rect x="46" y="44" width="8" height="6" fill="#fff"/><circle cx="43" cy="28" r="3" fill="#24180f"/><circle cx="57" cy="28" r="3" fill="#24180f"/><path d="M10 90h80" stroke="#5a4231" stroke-width="8"/>',
+  frost:'<g stroke="#bfe6ff" stroke-width="6" stroke-linecap="round"><path d="M50 10v80M15 30l70 40M15 70l70-40"/></g><circle cx="50" cy="50" r="10" fill="#e8f6ff"/>',
+  beetle:'<ellipse cx="50" cy="58" rx="22" ry="28" fill="#c07a3a"/><path d="M50 32v54" stroke="#7a4a1a" stroke-width="3"/><circle cx="50" cy="28" r="11" fill="#2f9f6a"/><path d="M30 46l-14-6M29 60l-16 2M31 74l-12 8M70 46l14-6M71 60l16 2M69 74l12 8" stroke="#24180f" stroke-width="3"/>',
+  swarm:'<g transform="translate(-14 6) scale(.6)"><ellipse cx="50" cy="58" rx="22" ry="28" fill="#c07a3a"/><circle cx="50" cy="28" r="11" fill="#2f9f6a"/></g><g transform="translate(46 0) scale(.6)"><ellipse cx="50" cy="58" rx="22" ry="28" fill="#c07a3a"/><circle cx="50" cy="28" r="11" fill="#2f9f6a"/></g><g transform="translate(18 34) scale(.66)"><ellipse cx="50" cy="58" rx="22" ry="28" fill="#c07a3a"/><circle cx="50" cy="28" r="11" fill="#2f9f6a"/></g>',
+  hornworm:'<path d="M14 70q10-30 30-20t30-10q14 0 14 14" stroke="#7fc04a" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M84 52l6-12" stroke="#e2462f" stroke-width="4"/><g fill="#f6ecd4"><circle cx="30" cy="58" r="3"/><circle cx="46" cy="50" r="3"/><circle cx="62" cy="44" r="3"/></g>',
+  crow:'<path d="M16 60q20-30 50-24l18-6-8 12q4 20-20 28H30z" fill="#4a4a58"/><circle cx="70" cy="40" r="3" fill="#ffcf4a"/><path d="M84 32l10 2-10 4z" fill="#ffcf4a"/><path d="M40 76l-4 12M52 76l2 12" stroke="#4a4a58" stroke-width="3"/>',
+  heatwave:'<circle cx="50" cy="40" r="20" fill="#ffb02e"/><g stroke="#ffb02e" stroke-width="5" stroke-linecap="round"><path d="M50 8v8M22 40h-8M86 40h-8M28 18l6 6M72 18l-6 6"/></g><path d="M14 74q9-8 18 0t18 0 18 0 18 0M14 88q9-8 18 0t18 0 18 0 18 0" stroke="#e2462f" stroke-width="4" fill="none"/>',
+  squashbug:'<path d="M50 18l22 20v30q0 18-22 24q-22-6-22-24V38z" fill="#7a6a58"/><path d="M50 30v58" stroke="#3a3026" stroke-width="3"/><path d="M28 50l-12-6M28 66l-12 4M72 50l12-6M72 66l12 4M44 18l-6-10M56 18l6-10" stroke="#c9b8a0" stroke-width="3"/>',
+  stinkbug:'<path d="M50 18l26 22v26q0 20-26 26q-26-6-26-26V40z" fill="#9a8a4a"/><path d="M24 50h52" stroke="#6a5a2a" stroke-width="3"/><path d="M24 54l-12-4M24 70l-12 6M76 54l12-4M76 70l12 6M44 18l-6-10M56 18l6-10" stroke="#d9c88a" stroke-width="3"/>',
+  raccoon:'<ellipse cx="50" cy="66" rx="30" ry="22" fill="#8a8a92"/><circle cx="50" cy="38" r="22" fill="#8a8a92"/><path d="M28 36q22-12 44 0v8q-22-8-44 0z" fill="#24180f"/><circle cx="40" cy="40" r="3" fill="#fff"/><circle cx="60" cy="40" r="3" fill="#fff"/><path d="M32 20l-4-10 12 6M68 20l4-10-12 6" fill="#8a8a92"/><circle cx="50" cy="50" r="4" fill="#24180f"/>',
+  drought:'<rect x="8" y="56" width="84" height="36" fill="#c9a26a"/><path d="M20 56l8 14-6 10M50 56l-6 12 10 12M76 56l6 10-8 14" stroke="#7a5a3a" stroke-width="3" fill="none"/><circle cx="50" cy="30" r="20" fill="#ffcf4a"/>',
+  vole:'<ellipse cx="46" cy="62" rx="30" ry="18" fill="#9a7a64"/><circle cx="74" cy="56" r="12" fill="#9a7a64"/><circle cx="78" cy="52" r="2.5" fill="#24180f"/><circle cx="70" cy="44" r="5" fill="#b89a84"/><path d="M16 64q-10 6-6 16" stroke="#b89a84" stroke-width="3" fill="none"/>',
+  blight:'<path d="M50 10q34 20 30 56q-8 22-30 26q-22-4-30-26q-4-36 30-56z" fill="#6a8a3a"/><g fill="#3a2a1a"><circle cx="40" cy="44" r="8"/><circle cx="60" cy="60" r="10"/><circle cx="44" cy="72" r="5"/></g><path d="M50 20v70" stroke="#4a6a2a" stroke-width="3"/>',
+  turkey:'<path d="M20 60a30 30 0 0 1 60 0z" fill="#8a5a2b"/><path d="M30 60a20 20 0 0 1 40 0z" fill="#c98a4b"/><ellipse cx="50" cy="66" rx="14" ry="18" fill="#6a4a2a"/><circle cx="50" cy="42" r="7" fill="#c9b8a8"/><path d="M50 46q4 8 0 12" stroke="#e2462f" stroke-width="4" fill="none"/>',
+  snow:'<path d="M20 50a14 14 0 0 1 10-24a20 20 0 0 1 38 0a14 14 0 0 1 12 24z" fill="#e8eef4"/><g fill="#fff"><circle cx="30" cy="66" r="4"/><circle cx="50" cy="76" r="4"/><circle cx="70" cy="64" r="4"/><circle cx="40" cy="88" r="3"/><circle cx="62" cy="86" r="3"/></g>',
+  bear:'<circle cx="50" cy="56" r="32" fill="#5a4030"/><circle cx="26" cy="28" r="10" fill="#5a4030"/><circle cx="74" cy="28" r="10" fill="#5a4030"/><ellipse cx="50" cy="66" rx="14" ry="10" fill="#9a7a64"/><circle cx="50" cy="62" r="4" fill="#111"/><circle cx="38" cy="48" r="3" fill="#f3e6cc"/><circle cx="62" cy="48" r="3" fill="#f3e6cc"/>',
+  banknote:'<rect x="10" y="26" width="80" height="48" rx="4" fill="#8fbf7a" stroke="#3f6a2a" stroke-width="3"/><circle cx="50" cy="50" r="13" fill="#cfe6c2" stroke="#3f6a2a" stroke-width="2"/><text x="50" y="57" font-size="20" font-weight="800" text-anchor="middle" fill="#3f6a2a">$</text><path d="M18 34h10M72 66h10" stroke="#3f6a2a" stroke-width="3"/>',
+  fight:'<path d="M20 80L70 30M30 20l50 50" stroke="#e2462f" stroke-width="10" stroke-linecap="round"/>',
+  elite:'<path d="M50 10l12 26 28 4-20 20 5 28-25-13-25 13 5-28-20-20 28-4z" fill="#e2462f"/>',
+  market:'<rect x="16" y="44" width="68" height="40" fill="#f6ecd4"/><path d="M10 44h80l-8-22H18z" fill="#e2462f"/><circle cx="34" cy="64" r="8" fill="#e2462f"/><circle cx="56" cy="64" r="8" fill="#6dbb4a"/>',
+  rest:'<path d="M20 84h60M50 84V30" stroke="#8a5a2b" stroke-width="6"/><circle cx="50" cy="30" r="26" fill="#6dbb4a"/><circle cx="36" cy="40" r="16" fill="#5aa83c"/><circle cx="66" cy="38" r="16" fill="#5aa83c"/>',
+  event:'<circle cx="50" cy="50" r="38" fill="#ffcf4a"/><text x="50" y="66" font-size="46" font-weight="800" text-anchor="middle" fill="#24180f">?</text>',
+};
+ART.swap = ART.packet;
+ART.egg = '<ellipse cx="50" cy="56" rx="26" ry="32" fill="#f6ecd4"/><ellipse cx="42" cy="44" rx="7" ry="10" fill="#fff" opacity=".6"/>';
+const G = (k, x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})">${ART[k]}</g>`;
+const BASKET_BACK = '<path d="M18 56q32-58 64 0" stroke="#8a5a2b" stroke-width="6" fill="none"/>';
+const BASKET_FRONT = '<path d="M6 56h88l-10 38H16z" fill="#c98a4b"/><path d="M12 68h76M15 80h70" stroke="#a8703a" stroke-width="3"/><path d="M26 56l5 38M42 56l2 38M58 56l-2 38M74 56l-5 38" stroke="#a8703a" stroke-width="3"/><path d="M4 56h92" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>';
+ART.bigbasket = BASKET_BACK + G('kale',2,0,.5) + G('radish',54,0,.42) + G('beans',64,8,.4) + G('tomato',14,14,.5) + G('pepper',46,14,.46) + G('cabbage',28,22,.44) + BASKET_FRONT;
+// growing crop drawn in a bed: grows from sprout to full-size produce
+function bedArt(b){
+  const cr = CROPS[b.crop], p = Math.min(1, b.g/cr.grow), art = CROP_ART[b.crop]||b.crop;
+  const at = (k, sc, op=1) => `<g transform="translate(50 96) scale(${sc}) translate(-50 -96)" opacity="${op}">${ART[k]}</g>`;
+  const tuft = '<path d="M20 96q10-18 22-4q4-16 16-2q10-14 22 6z" fill="#3f8f3a"/>';
+  if(cr.fam==='perennial'){
+    if(p<1) return `<svg viewBox="0 0 100 100">${at('tree', .45+.4*p)}</svg>`;
+    return `<svg viewBox="0 0 100 100">${at('tree',1)}${G(art,22,14,.26)}${G(art,50,8,.26)}${G(art,40,30,.26)}${G(art,60,28,.22)}</svg>`;
+  }
+  if(cr.fam==='fungus'){
+    return `<svg viewBox="0 0 100 100">${p<1 ? at('pin', .5+.4*p) : G('mat',0,22,1)+at(art,1.1)}</svg>`;
+  }
+  if(p<1) return `<svg viewBox="0 0 100 100">${at('sprout', .6+.4*p)}${p>0?at(art, .35+.25*p, .9):''}</svg>`;
+  return `<svg viewBox="0 0 100 100">${at(art,1.15)}${tuft}</svg>`;
+}
+function basketSVG(){
+  const items = C.basket.slice(-9);
+  const spots = [[8,30],[36,28],[64,30],[20,14],[50,12],[34,0],[4,8],[68,10],[52,-6]];
+  return `<svg viewBox="0 -14 100 110">${BASKET_BACK}${items.map((k,i)=>G(k, spots[i][0]-2, spots[i][1]-2, .4)).join('')}${BASKET_FRONT}</svg>`;
+}
+let FXQ = [];
+function pop(sel, html, cls){ FXQ.push({sel, html, cls}); }
+function flushFx(){
+  const layer = $('#fx'); const seen = {};
+  for(const f of FXQ){
+    const el = app.querySelector(f.sel); if(!el) continue;
+    const r = el.getBoundingClientRect(), n = seen[f.sel] = (seen[f.sel]||0)+1;
+    const d = document.createElement('div'); d.className = 'float '+f.cls; d.innerHTML = f.html;
+    d.style.left = (r.left + r.width/2 + (n-1)*16) + 'px'; d.style.top = (r.top + r.height*0.45 - (n-1)*10) + 'px';
+    layer.appendChild(d); setTimeout(()=>d.remove(), 1000);
+  }
+  FXQ = [];
+}
+const svg = (k,a='') => `<svg viewBox="0 0 100 100" ${a}>${ART[k]||''}</svg>`;
+
+// ---------- data: crops ----------
+// fam: plant family for crop rotation. Rotation cycle: nightshade -> legume -> brassica -> nightshade.
+const FAM = {brassica:'Brassica', legume:'Legume', nightshade:'Nightshade', perennial:'Perennial', fungus:'Mushroom'};
+const ROT_NEXT = {nightshade:'legume', legume:'brassica', brassica:'nightshade'};
+const CROPS = {
+  radish:  {name:'Radish', fam:'brassica', grow:1, gold:3, fx:{dmgWeak:8}},
+  beans:   {name:'Beans', fam:'legume', grow:1, gold:3, fx:{coverAll:5, draw:1}},
+  kale:    {name:'Kale', fam:'brassica', grow:2, gold:4, fx:{heal:7}},
+  tomato:  {name:'Tomato', fam:'nightshade', grow:2, gold:8, fx:{dmgAll:12}},
+  peas:    {name:'Peas', fam:'legume', grow:1, gold:2, fx:{coverAll:4, day:1}},
+  pepper:  {name:'Pepper', fam:'nightshade', grow:1, gold:4, fx:{dmgAll:5}},
+  cabbage: {name:'Cabbage', fam:'brassica', grow:3, gold:9, fx:{dmgStrong:22}},
+  apple:   {name:'Apple Tree', fam:'perennial', grow:3, regrow:2, gold:7, fx:{dmgAll:14}},
+  berries: {name:'Berry Canes', fam:'perennial', grow:2, regrow:1, gold:4, fx:{coverAll:6}},
+  plum:    {name:'Plum Tree', fam:'perennial', grow:4, regrow:2, gold:10, fx:{dmgAll:20, heal:5}},
+  oyster:  {name:'Oyster Mushrooms', fam:'fungus', grow:1, gold:3, fx:{rotAll:4}},
+  shiitake:{name:'Shiitake', fam:'fungus', grow:2, gold:5, fx:{rotStrong:10, heal:4}},
+  reishi:  {name:'Reishi', fam:'fungus', grow:3, gold:6, fx:{heal:14, draw:1}},
+};
+const CROP_ART = {apple:'apple', berries:'berries', plum:'plum', oyster:'oyster', shiitake:'shiitake', reishi:'reishi'};
+function fxText(fx, mult=1){
+  const m = n => Math.ceil(n*mult), p = [];
+  if(fx.dmgWeak) p.push(`${m(fx.dmgWeak)} dmg to weakest`);
+  if(fx.dmgStrong) p.push(`${m(fx.dmgStrong)} dmg to strongest`);
+  if(fx.dmgAll) p.push(`${m(fx.dmgAll)} dmg to ALL`);
+  if(fx.rotAll) p.push(`${m(fx.rotAll)} Rot to ALL`);
+  if(fx.rotStrong) p.push(`${m(fx.rotStrong)} Rot to strongest`);
+  if(fx.coverAll) p.push(`+${m(fx.coverAll)} cover all beds`);
+  if(fx.heal) p.push(`heal ${m(fx.heal)}`);
+  if(fx.draw) p.push(`draw ${fx.draw}`);
+  if(fx.day) p.push(`+${fx.day} daylight`);
+  return p.join(', ');
+}
+
+// ---------- data: cards ----------
+// text uses {field} placeholders, filled from the (possibly upgraded) card. up = upgrade overrides.
+const CARDS = {
+  // common
+  harvest: {name:'Harvest', cost:0, type:'harvest', art:'bigbasket', tgt:'ripe', text:'Pick a ripe crop: trigger its effect and bank its produce.', up:{draw:1, text:'Pick a ripe crop: trigger it and bank produce. Draw 1.'}},
+  bigharvest:{name:'Harvest Day', cost:1, type:'harvest', art:'bigbasket', tgt:'none', harvestAll:1, text:'Harvest EVERY ripe crop.', up:{cost:0}},
+  mulch:   {name:'Mulch', cost:1, type:'tend', art:'mulch', tgt:'bed', cover:6, text:'+{cover} cover on a bed.', up:{cover:9}},
+  rowcover:{name:'Row Cover', cost:2, type:'tend', art:'rowcover', tgt:'none', coverAll:5, text:'+{coverAll} cover on every bed.', up:{coverAll:8}},
+  fence:   {name:'Fencing', cost:2, type:'tend', art:'fence', tgt:'bed', cover:14, text:'+{cover} cover on a bed.', up:{cover:19}},
+  handpick:{name:'Hand-Pick', cost:1, type:'remedy', art:'hand', tgt:'threat', dmg:6, text:'{dmg} dmg.', up:{dmg:9}},
+  ladybugs:{name:'Ladybugs', cost:1, type:'remedy', art:'ladybug', tgt:'threat', dmg:5, hits:2, text:'{dmg} dmg twice.', up:{dmg:7}},
+  neem:    {name:'Neem Oil', cost:1, type:'remedy', art:'spray', tgt:'none', dmgAll:5, text:'{dmgAll} dmg to ALL threats.', up:{dmgAll:8}},
+  dog:     {name:'Farm Dog', cost:2, type:'remedy', art:'dog', tgt:'threat', dmg:15, text:'{dmg} dmg.', up:{dmg:20}},
+  compost: {name:'Turn Compost', cost:1, type:'tend', art:'compost', tgt:'none', draw:2, compost:1, text:'Draw {draw}. +1 compost.', up:{draw:3}},
+  coffee:  {name:'Early Start', cost:0, type:'tend', art:'coffee', tgt:'none', day:1, exhaust:true, text:'+{day} daylight. Exhaust.', up:{day:2}},
+  can:     {name:'Watering Can', cost:1, type:'tend', art:'can', tgt:'crop', growCrop:1, draw:1, text:'A crop grows 1 step. Draw {draw}.', up:{cost:0}},
+  drip:    {name:'Drip Line', cost:2, type:'tend', art:'drip', tgt:'none', growAll:1, text:'Every crop grows 1 step.', up:{cost:1}},
+  // market gardener
+  s_radish:{seed:'radish', cost:1}, s_beans:{seed:'beans', cost:1}, s_kale:{seed:'kale', cost:1}, s_tomato:{seed:'tomato', cost:2, name:'Tomato Starts'},
+  s_peas:{seed:'peas', cost:1}, s_pepper:{seed:'pepper', cost:1, name:'Pepper Starts'}, s_cabbage:{seed:'cabbage', cost:1},
+  succession:{name:'Succession Planting', cost:2, type:'seed', art:'packet', tgt:'none', succession:'radish', text:'Plant a Radish in every empty bed.', up:{cost:1}},
+  rush:    {name:'Market Rush', cost:1, type:'harvest', art:'bigbasket', tgt:'ripe', draw:2, text:'Harvest a ripe crop, then draw {draw}.', up:{draw:3}},
+  // orchardist
+  s_apple:{seed:'apple', cost:2, name:'Apple Sapling'}, s_berries:{seed:'berries', cost:1, name:'Berry Canes'}, s_plum:{seed:'plum', cost:3, name:'Plum Sapling'},
+  pruning: {name:'Pruning', cost:1, type:'tend', art:'shears', tgt:'crop', growCrop:1, cover:4, text:'A crop grows {growCrop} step and gets +{cover} cover.', up:{growCrop:2, text:'A crop grows 2 steps and gets +{cover} cover.'}},
+  treeguard:{name:'Tree Guard', cost:1, type:'tend', art:'treeguard', tgt:'bed', cover:8, keep:1, text:'+{cover} cover on a bed. That cover stays next turn.', up:{cover:12}},
+  ladder:  {name:'Orchard Ladder', cost:1, type:'tend', art:'ladder', tgt:'none', growPerennial:1, draw:1, text:'Every perennial grows 1 step. Draw {draw}.', up:{draw:2}},
+  // homesteader
+  chickens:{name:'Chickens', cost:1, type:'livestock', art:'chicken', tgt:'none', animal:'chicken', text:'Into the pen. Each turn: 3 dmg to a random threat, +1 produce.', up:{cost:0}},
+  goat:    {name:'Goat', cost:2, type:'livestock', art:'goat', tgt:'none', animal:'goat', text:'Into the pen. Each turn: 5 dmg to the strongest, a crop grows 1.', up:{cost:1}},
+  ducks:   {name:'Ducks', cost:1, type:'livestock', art:'duck', tgt:'none', animal:'duck', text:'Into the pen. Each turn: 4 dmg to the weakest.', up:{cost:0}},
+  goose:   {name:'Guard Goose', cost:2, type:'livestock', art:'goose', tgt:'none', animal:'goose', text:'Into the pen. Each turn: +5 cover on the most threatened bed.', up:{cost:1}},
+  manure:  {name:'Spread Manure', cost:1, type:'tend', art:'manure', tgt:'crop', growCrop:1, cover:3, text:'A crop grows {growCrop} step and gets +{cover} cover.', up:{growCrop:2, text:'A crop grows 2 steps and gets +{cover} cover.'}},
+  feed:    {name:'Scatter Feed', cost:1, type:'livestock', art:'feed', tgt:'none', animalsAct:1, text:'Every animal in the pen acts now.', up:{cost:0}},
+  eggs:    {name:'Collect Eggs', cost:0, type:'livestock', art:'eggs', tgt:'none', eggs:2, draw:1, text:'Bank {eggs} produce per animal. Draw 1.', up:{eggs:3}},
+  // mycologist
+  s_oyster:{seed:'oyster', cost:1, name:'Oyster Spawn'}, s_shiitake:{seed:'shiitake', cost:1, name:'Shiitake Log'}, s_reishi:{seed:'reishi', cost:2, name:'Reishi Spawn'},
+  sporeprint:{name:'Spore Print', cost:1, type:'remedy', art:'spore', tgt:'threat', rot:4, text:'Apply {rot} Rot.', up:{rot:6}},
+  sporecloud:{name:'Spore Cloud', cost:1, type:'remedy', art:'spore', tgt:'none', rotAll:3, text:'Apply {rotAll} Rot to ALL threats.', up:{rotAll:5}},
+  fester:  {name:'Fester', cost:1, type:'remedy', art:'fester', tgt:'threat', rotMult:2, text:"Double a threat's Rot.", up:{cost:0}},
+  decompose:{name:'Decompose', cost:0, type:'tend', art:'compost', tgt:'hand', draw:1, text:'Compost another card in your hand. Draw {draw}.', up:{draw:2}},
+  mat:     {name:'Mycelium Mat', cost:1, type:'tend', art:'mat', tgt:'bed', cover:5, compost:1, text:'+{cover} cover on a bed. +1 compost.', up:{cover:8}},
+  // curses
+  weed:    {name:'Weed', cost:1, type:'curse', art:'weed', tgt:'none', exhaust:true, curse:1, text:'Clogs your hand. Pull it: Exhaust.'},
+  blight:  {name:'Blight', cost:1, type:'curse', art:'blight', tgt:'none', exhaust:true, curse:1, blightCard:3, text:'In hand at end of turn: lose 3 Soil. Pull it: Exhaust.'},
+};
+// expand seed cards
+for(const [k,c] of Object.entries(CARDS)){
+  if(!c.seed) continue;
+  const cr = CROPS[c.seed];
+  Object.assign(c, {name:c.name||cr.name+' Seeds', type:'seed', art:CROP_ART[c.seed]||c.seed, tgt:'emptybed', crop:c.seed, up:{pre:1}});
+  if(cr.fam==='fungus') c.type='seed';
+}
+function def(k){
+  const up = k.endsWith('+'), base = up ? k.slice(0,-1) : k, c = CARDS[base];
+  if(!c) return CARDS.weed;
+  return up ? {...c, ...c.up, name:c.name+'+', isUp:true, base} : {...c, base};
+}
+function cardText(c){
+  if(c.crop){
+    const cr = CROPS[c.crop], g = Math.max(0, cr.grow-(c.pre||0));
+    return `Ripe in ${g}. Harvest: ${fxText(cr.fx)}.` + (cr.regrow ? ` Regrows in ${cr.regrow}.` : '');
+  }
+  const bonus = c.type==='remedy' && R && R.relics.includes('horihori') ? 2 : 0;
+  return c.text.replace(/\{(\w+)\}/g, (m,f) => f==='dmg'||f==='dmgAll' ? (c[f]+bonus) : c[f]);
+}
+const canUpgrade = k => !k.endsWith('+') && !CARDS[k].curse;
+
+// ---------- data: characters ----------
+const CHARS = {
+  gardener:{name:'Market Gardener', art:'radish', soil:60, relic:'barrel', blurb:'Fast crops and lots of small harvests.',
+    deck:['s_radish','s_radish','s_beans','harvest','harvest','mulch','mulch','mulch','handpick','handpick'],
+    pool:['s_radish','s_beans','s_kale','s_tomato','s_peas','s_pepper','s_cabbage','succession','rush','bigharvest']},
+  orchard:{name:'Orchardist', art:'apple', soil:66, relic:'deeproots', blurb:'Slow perennials that keep paying out, big late-fight swings.',
+    deck:['s_apple','s_berries','harvest','harvest','mulch','mulch','mulch','handpick','handpick','pruning'],
+    pool:['s_apple','s_berries','s_plum','pruning','treeguard','ladder','bigharvest','s_kale']},
+  home:{name:'Homesteader', art:'chicken', soil:64, relic:'henhouse', blurb:'Chickens and goats fight pests for you; manure speeds up beds.',
+    deck:['chickens','goat','manure','s_radish','s_kale','harvest','harvest','mulch','mulch','handpick'],
+    pool:['chickens','goat','ducks','goose','manure','feed','eggs','s_radish','s_kale','s_beans']},
+  myco:{name:'Mycologist', art:'shiitake', soil:58, relic:'sporejar', blurb:'Rot that ticks every turn, fed by composting cards.',
+    deck:['sporeprint','sporeprint','s_oyster','s_oyster','decompose','harvest','harvest','mulch','mulch','mat'],
+    pool:['sporeprint','sporecloud','fester','decompose','mat','s_oyster','s_shiitake','s_reishi']},
+};
+const COMMON_POOL = ['harvest','bigharvest','mulch','rowcover','fence','handpick','ladybugs','neem','dog','compost','coffee','can','drip'];
+function rewardPool(){ const p = CHARS[R.char].pool, L = lockedSet('cards'); return [...p, ...p, ...COMMON_POOL].filter(k=>!L.has(k)); } // character cards weighted x2
+function rollCards(n){ const out=[]; let pool = shuffle(rewardPool()); for(const k of pool){ if(out.length>=n) break; if(!out.includes(k)) out.push(k); } return out; }
+
+// ---------- data: threats ----------
+// move fields: atk (per bed), beds (#beds, 4+ = all), crop (prefers planted beds), spread (Weeds), blight (Blight cards),
+// chill (-1 daylight next turn), parch (crops skip next growth), grow (+atk for rest of fight), heal, summon (threat key)
+const THREATS = {
+  // Act 1: Spring
+  aphids:   {name:'Aphids', art:'aphid', hp:14, moves:[{atk:5},{atk:3,beds:2},{atk:6}]},
+  slugs:    {name:'Slugs', art:'slug', hp:11, moves:[{atk:4},{atk:4,crop:1},{atk:7}]},
+  weedpatch:{name:'Weed Patch', art:'weedpatch', hp:20, moves:[{spread:2},{atk:6},{atk:4,beds:2}]},
+  deer:     {name:'Deer', art:'deer', hp:28, moves:[{atk:11,crop:1},{atk:5,beds:2},{atk:13,crop:1}]},
+  groundhog:{name:'Groundhog', art:'groundhog', hp:52, elite:1, moves:[{atk:8,beds:2},{atk:16,crop:1},{spread:2,atk:6}]},
+  frost:    {name:'Late Frost', art:'frost', hp:95, boss:1, moves:[{atk:5,beds:4},{chill:1,atk:8},{atk:20,crop:1},{spread:1,atk:4,beds:4}]},
+  // Act 2: Summer
+  beetles:  {name:'Japanese Beetles', art:'beetle', hp:18, moves:[{atk:4,beds:2},{grow:2,atk:3},{atk:6,crop:1}]},
+  crows:    {name:'Crows', art:'crow', hp:16, moves:[{atk:6,crop:1,beds:2},{atk:3,beds:3},{atk:9,crop:1}]},
+  squashbugs:{name:'Squash Bugs', art:'squashbug', hp:22, moves:[{spread:1,atk:5},{atk:5,beds:2},{atk:8}]},
+  hornworm: {name:'Hornworm', art:'hornworm', hp:30, moves:[{atk:14,crop:1},{grow:3},{atk:8,beds:2}]},
+  heatwave: {name:'Heat Wave', art:'heatwave', hp:32, moves:[{parch:1,atk:4,beds:4},{atk:7,beds:2},{parch:1,atk:10}]},
+  raccoons: {name:'Raccoons', art:'raccoon', hp:72, elite:1, moves:[{atk:12,crop:1,beds:2},{grow:3,atk:6},{spread:2,atk:10}]},
+  swarm:    {name:'Beetle Swarm', art:'swarm', hp:150, boss:1, moves:[{summon:'beetles',atk:5,beds:2},{atk:6,beds:4},{grow:2,atk:12,crop:1},{atk:8,beds:3}]},
+  drought:  {name:'Drought', art:'drought', hp:160, boss:1, moves:[{parch:1,atk:6,beds:4},{atk:16,crop:1},{chill:1,atk:10,beds:2},{grow:2,atk:4,beds:4}]},
+  // Act 3: Fall
+  voles:    {name:'Voles', art:'vole', hp:26, moves:[{atk:8,crop:1},{atk:6,beds:2},{atk:11,crop:1}]},
+  stinkbugs:{name:'Stink Bugs', art:'stinkbug', hp:22, moves:[{atk:6,beds:2},{spread:1,atk:7},{grow:2,atk:4}]},
+  turkeys:  {name:'Wild Turkeys', art:'turkey', hp:32, moves:[{atk:6,beds:2},{atk:13},{heal:8,atk:5}]},
+  lateblight:{name:'Late Blight', art:'blight', hp:36, moves:[{blight:1,atk:5},{atk:6,beds:3},{blight:2}]},
+  earlysnow:{name:'Early Snow', art:'snow', hp:42, moves:[{atk:6,beds:4},{chill:1,atk:9},{atk:5,beds:4}]},
+  bear:     {name:'Black Bear', art:'bear', hp:105, elite:1, moves:[{atk:20,crop:1},{atk:10,beds:3},{grow:4,atk:5}]},
+  banknote: {name:'The Bank Note', art:'banknote', hp:220, boss:1, debt:1, moves:[{heal:12},{atk:10,beds:2},{atk:16,crop:1},{atk:6,beds:4}]},
+};
+const ACTS = [
+  {name:'Spring', easy:[['aphids'],['slugs','slugs'],['weedpatch']], norm:[['aphids','slugs'],['deer'],['weedpatch','aphids'],['slugs','slugs','aphids']], elite:[['groundhog']], boss:['frost']},
+  {name:'Summer', easy:[['beetles'],['crows'],['squashbugs']], norm:[['beetles','crows'],['hornworm'],['heatwave'],['squashbugs','beetles'],['crows','crows']], elite:[['raccoons']], boss:['swarm','drought']},
+  {name:'Fall', easy:[['voles'],['stinkbugs','stinkbugs'],['turkeys']], norm:[['voles','stinkbugs'],['lateblight'],['earlysnow'],['turkeys','voles'],['stinkbugs','lateblight']], elite:[['bear']], boss:['banknote']},
+];
+const DOWN_PAYMENT_CAP = 110;  // most of your savings the bank takes at the start of the Bank Note fight
+const DEBT_PRODUCE_MULT = 2;   // produce banked in that fight pays down debt at fall prices
+
+// ---------- data: animals ----------
+const ANIMALS = {
+  chicken:{name:'Chickens', art:'chicken', text:'3 to a random threat, +1 produce'},
+  goat:{name:'Goat', art:'goat', text:'5 to the strongest, +1 growth to a crop'},
+  duck:{name:'Ducks', art:'duck', text:'4 to the weakest'},
+  goose:{name:'Goose', art:'goose', text:'+5 cover on the most threatened bed'},
+};
+const PEN_MAX = 4;
+
+// ---------- data: relics ----------
+const RELICS = {
+  barrel:{name:'Rain Barrel', text:'+1 daylight on the first turn of each fight.'},
+  deeproots:{name:'Deep Roots', text:'When a perennial is hit, it loses its growth instead of dying.'},
+  henhouse:{name:'Henhouse', text:'Start each fight with Chickens in the pen.'},
+  sporejar:{name:'Spore Jar', text:'Whenever you compost a card, apply 2 Rot to a random threat.'},
+  hoop:  {name:'Hoop House', text:'Start each fight with 4 cover on every bed.'},
+  bees:  {name:'Beehive', text:'Crops are planted with +1 growth.'},
+  pickup:{name:'Old Pickup', text:'+12 gold after each fight.'},
+  horihori:{name:"Grandpa's Hori-Hori", text:'Remedies deal +2 dmg.'},
+  wormbin:{name:'Worm Bin', text:'Compost fills at 2 instead of 3.'},
+  almanac:{name:"Farmer's Almanac", text:'Card rewards offer 4 cards.'},
+  farmstand:{name:'Farm Stand', text:'Produce is worth 50% more gold.'},
+  scarecrow:{name:'Scarecrow', text:'Every bed gets 2 cover at the start of each turn.'},
+  wheelbarrow:{name:'Wheelbarrow', text:'Draw 2 extra cards on the first turn of each fight.'},
+  // boss relics
+  raisedbed:{name:'Raised Bed', boss:1, text:'You farm 5 beds instead of 4.'},
+  greenhouse:{name:'Greenhouse', boss:1, text:'+1 daylight every turn.'},
+  tractor:{name:'Tractor', boss:1, text:'Draw 6 cards each turn instead of 5.'},
+  seedbank:{name:'Seed Bank', boss:1, text:'Crop rotation bonus is +100% instead of +50%.'},
+};
+const STARTER_RELICS = ['barrel','deeproots','henhouse','sporejar'];
+const commonRelics = () => { const L = lockedSet('relic'); return Object.keys(RELICS).filter(r=>!RELICS[r].boss && !STARTER_RELICS.includes(r) && !R.relics.includes(r) && !L.has(r)); };
+const bossRelics = () => { const L = lockedSet('relic'); return Object.keys(RELICS).filter(r=>RELICS[r].boss && !R.relics.includes(r) && !L.has(r)); };
+const has = r => R.relics.includes(r);
+
+// ---------- carryover: the Farm Ledger ----------
+// Nothing from a run's deck carries over. Each run earns score -> XP for that farmer; levels unlock cards and relics
+// in the reward pools. Farmers unlock in order. Hardship levels unlock one at a time by winning. Reaching the first
+// boss earns a better Neighbor's Welcome at the start of the next run.
+const META_KEY = 'rootbound.meta.v1';
+const FARMER_ORDER = ['gardener','orchard','home','myco'];
+const XP_LEVELS = [150, 400, 800];   // total XP needed for farmer levels 1, 2, 3
+const UNLOCKS = {
+  gardener:[{cards:['s_pepper','s_cabbage']}, {cards:['succession','rush']}, {relic:'farmstand'}],
+  orchard: [{cards:['s_plum','ladder']}, {cards:['treeguard','drip']}, {relic:'almanac'}],
+  home:    [{cards:['goose','eggs']}, {cards:['feed','ducks']}, {relic:'wheelbarrow'}],
+  myco:    [{cards:['s_reishi','fester']}, {cards:['sporecloud','s_shiitake']}, {relic:'seedbank'}],
+};
+const HARDSHIP = [
+  'Standard season.',
+  'More Infestations on the map.',
+  'Field Week threats hit 1 harder.',
+  'Infestation threats hit 2 harder.',
+  'Bosses hit 2 harder.',
+  'Rest Days heal 20% instead of 30%.',
+  'Start each run with 10% of your Soil missing.',
+  'Field Week threats have 10% more HP.',
+  'Infestations and bosses have 10% more HP (and the Bank Note 10% more debt).',
+  'Start each run with a Weed in your deck.',
+  'Fights pay 25% less gold.',
+];
+const MAX_HARD = HARDSHIP.length - 1;
+function loadMeta(){
+  const d = {xp:{}, hard:{}, wins:{}, runs:{}, best:{}, unlocked:['gardener'], lastBoss:false, unlockAll:false};
+  try{ const s = JSON.parse(localStorage.getItem(META_KEY)||'null'); if(s) return {...d, ...s}; }catch(e){}
+  return d;
+}
+let META = loadMeta();
+function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(META)); }catch(e){} }
+const levelOf = f => META.unlockAll ? XP_LEVELS.length : XP_LEVELS.filter(x=>(META.xp[f]||0)>=x).length;
+function lockedSet(kind){
+  const s = new Set();
+  for(const f of FARMER_ORDER) UNLOCKS[f].forEach((u,i)=>{ if(i>=levelOf(f)){ if(kind==='cards' && u.cards) u.cards.forEach(c=>s.add(c)); if(kind==='relic' && u.relic) s.add(u.relic); } });
+  return s;
+}
+const farmerOpen = f => META.unlockAll || META.unlocked.includes(f);
+const hardMax = f => META.unlockAll ? MAX_HARD : Math.min(MAX_HARD, META.hard[f]||0);
+const hard = n => (R && R.hard || 0) >= n;
+function unlockText(u){ return u.cards ? u.cards.map(k=>def(k).name).join(' and ') : `the ${RELICS[u.relic].name} relic`; }
+
+// ---------- run state ----------
+let R, C;
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(R)); }catch(e){} }
+function loadSave(){ try{ const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+function newRun(charKey, startAct=0, hardLvl=0){
+  const ch = CHARS[charKey];
+  R = { hard:hardLvl, char:charKey, soil:ch.soil, max:ch.soil, gold:40, deck:[...ch.deck], relics:[ch.relic], act:0, floor:0, beds:4,
+        map:null, boss:null, stats:{fights:0, elites:0, bosses:0, harvests:0, rotations:0, cardsAdded:0, history:[]}, jumped:startAct };
+  // playtest jump: give a rough stand-in for the acts skipped
+  for(let a=0;a<startAct;a++){
+    for(let i=0;i<4;i++) R.deck.push(pick(rollCards(3)));
+    const rl = commonRelics(); if(rl.length) R.relics.push(pick(rl));
+    R.gold += 60;
+    if(a===0 && Math.random()<.5){ const i = R.deck.findIndex(canUpgrade); if(i>=0) R.deck[i]+='+'; }
+  }
+  if(startAct>0){ const br = bossRelics(); R.relics.push(pick(br)); if(has('raisedbed')) R.beds=5; }
+  if(hard(6)) R.soil = Math.round(R.max*.9);
+  if(hard(9)) R.deck.push('weed');
+  showWelcome(()=>startAct_(startAct));
+}
+function startAct_(a){
+  R.act = a; R.floor = 0; R.map = makeMap(); R.boss = pick(ACTS[a].boss);
+  showMap();
+}
+function makeMap(){
+  const F = [];
+  const types = ['fight','fight','fight','event','market','rest','elite','swap'];
+  if(hard(1)) types.push('elite');
+  F.push(['fight','fight']);
+  for(let i=1;i<6;i++){
+    const n = 2 + (i%2);
+    const opts = []; for(let j=0;j<n;j++){ let t = pick(types); if(i<2 && t==='elite' && R.act===0) t='fight'; if(!opts.includes(t) || t==='fight') opts.push(t); else opts.push('fight'); }
+    if(!opts.includes('fight')) opts[0]='fight';
+    F.push(opts);
+  }
+  F.push(['rest','market']);
+  F.push(['boss']);
+  return F;
+}
+const NODE_NAMES = {fight:'Field Week', elite:'Infestation', market:'Market', rest:'Rest Day', event:'Neighbor', swap:'Seed Swap'};
+
+// ---------- top bar & overlays ----------
+function bar(extra=''){
+  const pct = Math.max(0,R.soil/R.max*100);
+  return `<div class="bar"><div class="hp" title="Soil Health">Soil <div class="meter"><i style="width:${pct}%"></i></div> ${Math.max(0,R.soil)}/${R.max}</div><div class="gold">${R.gold}g</div><button class="pill" data-deck>Deck ${R.deck.length}</button><div class="grow"></div><div>${extra}</div></div>`;
+}
+function wireBar(){ app.querySelectorAll('[data-deck]').forEach(b=>b.onclick=showDeck); }
+function overlay(html){ const o=$('#ov'); o.innerHTML=html; o.hidden=false; o.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{o.hidden=true;}); return o; }
+function showDeck(){
+  overlay(`<h2 style="text-align:center">Your deck (${R.deck.length})</h2>
+    <div class="relics">${R.relics.map(r=>`<span class="relic" title="${RELICS[r].text}">${RELICS[r].name}</span>`).join('')}</div>
+    <div class="choices">${[...R.deck].sort().map((k,i)=>cardHTML(k,i)).join('')}</div>
+    ${C && C.draw && !C.over ? `<p class="small" style="text-align:center;margin:0 auto">This fight: draw pile ${C.draw.length}, discard ${C.disc.length}, composted ${C.exh.length}</p>`:''}
+    <div class="row"><button class="btn" data-close>Close</button></div>`);
+}
+function relicList(){ return `<div class="relics">${R.relics.map(r=>`<span class="relic" title="${RELICS[r].text}">${RELICS[r].name}</span>`).join('')}</div>`; }
+
+// ---------- map ----------
+function showMap(){
+  C = null;
+  save();
+  const act = ACTS[R.act];
+  const rows = R.map.map((opts,i)=>{
+    const st = i < R.floor ? 'past' : i===R.floor ? 'open' : 'locked';
+    return `<div class="floor"><div class="fl">${i===R.map.length-1?'Boss':'Week '+(i+1)}</div>${opts.map((t,j)=>{
+      const nm = t==='boss' ? THREATS[R.boss].name : NODE_NAMES[t];
+      return `<button class="node ${st}" data-f="${i}" data-j="${j}" ${st!=='open'?'disabled':''}>${svg(t==='boss'?THREATS[R.boss].art:t)}${nm}</button>`;}).join('')}</div>`;
+  }).join('');
+  app.innerHTML = bar(`${CHARS[R.char].name}`) + `<div class="screen"><h2 style="text-align:center;margin:0">${act.name} <span class="small">Act ${R.act+1} of 3</span></h2><p class="small" style="text-align:center;margin:0 auto">Pick where to go this week</p><div class="floors">${rows}</div>${relicList()}
+    <div class="row"><button class="btn alt" id="quit" style="min-height:36px;padding:6px 14px;font-size:13px">Abandon run</button></div></div>`;
+  wireBar();
+  app.querySelectorAll('.node.open').forEach(b=>b.onclick=()=>{ const t = R.map[+b.dataset.f][+b.dataset.j]; enter(t); });
+  $('#quit').onclick = () => { $('#quit').textContent='Tap again to abandon'; $('#quit').onclick = () => { R.stats.cause='Abandoned'; showEnd(false); }; };
+  const cur = app.querySelector('.node.open'); if(cur) cur.scrollIntoView({block:'center'});
+}
+function advance(){ R.floor++; showMap(); }
+function enter(t){
+  const A = ACTS[R.act];
+  if(t==='fight') startFight(pick(R.floor<2?A.easy:A.norm), 'fight');
+  else if(t==='elite') startFight(pick(A.elite), 'elite');
+  else if(t==='boss') startFight([R.boss], 'boss');
+  else if(t==='market') showMarket();
+  else if(t==='rest') showRest();
+  else if(t==='swap') showSwap();
+  else showEvent();
+}
+
+// ---------- combat ----------
+function mkThreat(k, kind='fight'){
+  const T = THREATS[k];
+  const big = kind==='elite' || kind==='boss';
+  const hp = Math.round(T.hp * ((kind==='fight' && hard(7)) || (big && hard(8)) ? 1.1 : 1));
+  const str = (kind==='fight' && hard(2) ? 1 : 0) + (kind==='elite' && hard(3) ? 2 : 0) + (kind==='boss' && hard(4) ? 2 : 0);
+  return {k, ...T, hp, hpMax:hp, mi:rnd(T.moves.length), intent:null, rot:0, str: T.debt ? 0 : str};
+}
+function startFight(list, kind){
+  C = {
+    basket:[], kind, turn:0, day:3, chill:0, parch:0, compost:0, produce:0, sel:null, busy:false, over:false,
+    beds: Array.from({length:R.beds}, ()=>({crop:null, g:0, cover:0, last:null, rotated:false, keep:false})),
+    threats: list.map(k=>mkThreat(k, kind)), pen:[],
+    draw: shuffle(R.deck), hand:[], disc:[], exh:[], names:list.map(k=>THREATS[k].name).join(' + '), downPay:0,
+  };
+  if(has('hoop')) C.beds.forEach(b=>b.cover=4);
+  if(has('henhouse')) C.pen.push('chicken');
+  const bank = C.threats.find(t=>t.debt);
+  if(bank){ const pay = Math.min(R.gold, DOWN_PAYMENT_CAP, bank.hp-1); R.gold -= pay; bank.hp -= pay; C.downPay = pay; }
+  startTurn(true);
+  if(C.downPay) flash(`Down payment: ${C.downPay}g from savings`);
+}
+function drawCards(n){
+  for(let i=0;i<n;i++){
+    if(!C.draw.length){ if(!C.disc.length) return; C.draw = shuffle(C.disc); C.disc = []; }
+    C.hand.push(C.draw.pop());
+  }
+}
+const live = () => C.threats.filter(t=>t.hp>0);
+const fightable = () => live().filter(t=>!t.debt);
+function rollIntents(){
+  C.threats.forEach(t=>{
+    if(t.hp<=0) return;
+    const m = t.moves[t.mi % t.moves.length]; t.mi++;
+    const intent = {...m, targets:[]};
+    if(m.atk){
+      const n = m.beds||1;
+      let pool = C.beds.map((_,i)=>i);
+      if(m.crop){ const withCrop = pool.filter(i=>C.beds[i].crop); if(withCrop.length) pool = withCrop; }
+      intent.targets = n>=4 ? C.beds.map((_,i)=>i) : shuffle(pool).slice(0,Math.min(n,pool.length));
+    }
+    t.intent = intent;
+  });
+}
+const compostMax = () => has('wormbin') ? 2 : 3;
+function startTurn(first){
+  C.turn++;
+  C.beds.forEach(b=>{ if(first) return; if(b.keep) b.keep=false; else b.cover = 0; });
+  if(has('scarecrow')) C.beds.forEach(b=>b.cover+=2);
+  if(!first && !C.parch) C.beds.forEach(b=>{ if(b.crop) b.g++; });
+  if(C.parch && !first) flash('Parched: crops did not grow');
+  C.parch = 0;
+  C.day = 3 - C.chill + (first && has('barrel') ? 1 : 0) + (has('greenhouse')?1:0);
+  C.chill = 0;
+  drawCards((has('tractor')?6:5) + (first && has('wheelbarrow') ? 2 : 0));
+  rollIntents();
+  C.busy = false; C.sel = null; C.peek = null;
+  renderFight();
+}
+function intentText(t){
+  const i = t.intent; if(!i) return '';
+  const parts = [], atk = (i.atk||0) + t.str;
+  if(i.atk) parts.push(i.targets.length>=C.beds.length && (i.beds||1)>=4 ? `Hits all beds for ${atk}` : `Hits bed ${i.targets.map(x=>x+1).join(' & ')} for ${atk}`);
+  if(i.spread) parts.push(`Spreads ${i.spread} Weed`);
+  if(i.blight) parts.push(`Adds ${i.blight} Blight`);
+  if(i.chill) parts.push(`Chill: -1 daylight`);
+  if(i.parch) parts.push(`Parch: crops won't grow`);
+  if(i.grow) parts.push(`Grows +${i.grow} stronger`);
+  if(i.heal) parts.push(t.debt ? `Interest: debt +${i.heal}` : `Heals ${i.heal}`);
+  if(i.summon) parts.push(`Calls more ${THREATS[i.summon].name}`);
+  return parts.join(' · ');
+}
+function incoming(bi){ let s=0; C.threats.forEach(t=>{ if(t.hp>0 && t.intent && t.intent.atk && t.intent.targets.includes(bi)) s+=t.intent.atk+t.str; }); return s; }
+const ripe = b => b.crop && b.g >= CROPS[b.crop].grow;
+function canTarget(k, kind, i){
+  const c = def(k);
+  if(kind==='threat') return c.tgt==='threat' && C.threats[i].hp>0;
+  if(kind==='bed'){
+    const b = C.beds[i];
+    if(c.tgt==='emptybed') return !b.crop;
+    if(c.tgt==='bed') return true;
+    if(c.tgt==='crop') return !!b.crop;
+    if(c.tgt==='ripe') return ripe(b);
+  }
+  if(kind==='hand') return c.tgt==='hand' && i!==C.sel;
+  return false;
+}
+function rotationMult(){ return has('seedbank') ? 2 : 1.5; }
+function renderFight(){
+  const sel = C.sel!=null ? C.hand[C.sel] : null;
+  const th = C.threats.map((t,i)=>`<div class="threat ${t.hp<=0?'dead':''} ${sel&&canTarget(sel,'threat',i)?'tgt':''}" data-t="${i}">
+    ${svg(t.art)}<div class="nm">${t.name}</div><div class="hpbar ${t.debt?'debt':''}"><i style="width:${Math.max(0,Math.min(100,t.hp/t.hpMax*100))}%"></i></div><div class="small">${t.debt?`Owed ${Math.max(0,t.hp)}g`:`${Math.max(0,t.hp)}/${t.hpMax}`}</div>
+    <div class="st">${t.rot?`<span class="tag rot">Rot ${t.rot}</span>`:''}${t.str?`<span class="tag str">+${t.str}</span>`:''}${t.debt?`<span class="tag imm">Pay with produce</span>`:''}</div>
+    ${t.hp>0?`<div class="intent">${intentText(t)}</div>`:''}</div>`).join('');
+  const beds = C.beds.map((b,i)=>{
+    const inc = incoming(i), cr = b.crop && CROPS[b.crop];
+    const art = b.crop ? bedArt(b) : '';
+    const lab = b.last && !b.crop ? `Bed ${i+1} · was ${FAM[b.last]}` : `Bed ${i+1}`;
+    return `<div class="bed ${sel&&canTarget(sel,'bed',i)?'tgt':''} ${ripe(b)?'ripe':''}" data-b="${i}">
+      ${b.cover?`<span class="cov">${b.cover}${b.keep?'*':''}</span>`:''}${inc?`<span class="inc">-${inc}</span>`:''}${b.crop&&b.rotated?`<span class="rotb" title="Rotated: harvest boosted">Rotated</span>`:''}
+      ${art}<div class="gr">${cr ? (ripe(b)?'Ripe!':`${cr.name} ${b.g}/${cr.grow}`) : ''}</div><div class="lab">${lab}</div></div>`;
+  }).join('');
+  const pen = C.pen.map(a=>`<span class="animal" title="${ANIMALS[a].text}">${svg(ANIMALS[a].art)}${ANIMALS[a].name}</span>`).join('') + (C.basket.length ? `<div id="basket" title="Produce banked this fight">${basketSVG()}${produceGold()}g</div>` : '');
+  const hand = C.hand.map((k,i)=>cardHTML(k, i, C.sel===i, def(k).cost > C.day, '', sel && canTarget(sel,'hand',i))).join('');
+  const label = C.kind==='boss'?'Boss':C.kind==='elite'?'Elite':ACTS[R.act].name+' wk '+(R.floor+1);
+  app.innerHTML = bar(`${label} · Turn ${C.turn}`) + `
+    <div id="threats">${th}</div>
+    <div id="beds" style="grid-template-columns:repeat(${C.beds.length},minmax(0,1fr))">${beds}</div>
+    <div id="pen">${pen}</div>
+    <div class="mid"><div class="day">${Array.from({length:Math.max(C.day,3)},(_,i)=>`<i class="${i<C.day?'':'off'}"></i>`).join('')}</div>
+      <div class="piles">Draw ${C.draw.length} · Discard ${C.disc.length} · Compost ${C.compost}/${compostMax()}</div>
+      <button class="btn endbtn" id="end" ${C.busy?'disabled':''}>End turn</button></div>
+    <div id="log">${sel ? hint(sel) : 'Tap a card to play it. Tap a bed to see its crop.'}${cropInfo(sel)}</div>
+    <div id="hand">${hand}</div>`;
+  wireBar();
+  $('#end').onclick = endTurn;
+  app.querySelectorAll('#hand .card').forEach(el=>el.onclick=()=>tapCard(+el.dataset.i));
+  app.querySelectorAll('.threat').forEach(el=>el.onclick=()=>tapTarget('threat',+el.dataset.t));
+  app.querySelectorAll('.bed').forEach(el=>el.onclick=()=>tapTarget('bed',+el.dataset.b));
+  app.style.setProperty('--sky', SKY[R.act]);
+  flushFx();
+}
+function bedInfo(b, i){
+  const cr = CROPS[b.crop], mult = b.rotated ? rotationMult() : 1;
+  const st = ripe(b) ? 'ripe' : `${b.g}/${cr.grow} grown`;
+  return `<b>${cr.name}</b> (bed ${i+1}, ${st}${b.rotated?', rotated':''}): ${fxText(cr.fx, mult)}, +${cr.gold}g produce`;
+}
+function cropInfo(sel){
+  if(C.peek!=null && C.beds[C.peek] && C.beds[C.peek].crop) return '<br>' + bedInfo(C.beds[C.peek], C.peek);
+  const showRipe = !sel || def(sel).tgt==='ripe' || def(sel).harvestAll;
+  if(!showRipe) return '';
+  const r = C.beds.map((b,i)=>[b,i]).filter(([b])=>ripe(b));
+  return r.length ? '<br>Ripe: ' + r.map(([b,i])=>bedInfo(b,i)).join('<br>') : '';
+}
+function hint(k){ const c=def(k); return {threat:'Tap a threat', ripe:'Tap a ripe crop', emptybed:'Tap an empty bed', crop:'Tap a bed with a crop', hand:'Tap another card in your hand to compost it', bed:'Tap a bed'}[c.tgt]||''; }
+const TYPE_LABEL = {seed:'Seed', tend:'Tending', remedy:'Remedy', harvest:'Harvest', curse:'Curse', livestock:'Livestock'};
+function cardHTML(k, i, sel=false, cant=false, extra='', htgt=false){
+  const c = def(k);
+  const fam = c.crop ? ' · '+FAM[CROPS[c.crop].fam] : '';
+  const cls = c.crop && CROPS[c.crop].fam==='fungus' ? 'seed fungus' : c.type;
+  return `<button class="card ${cls} ${c.isUp?'up':''} ${sel?'sel':''} ${cant?'cant':''} ${htgt?'htgt':''}" data-i="${i}"><span class="cost">${c.cost}</span><div class="hand-t">${c.name}</div><div class="ty">${TYPE_LABEL[c.type]}${fam}</div><div class="art">${svg(c.art)}</div><div class="tx">${cardText(c)}</div>${extra}</button>`;
+}
+function flash(msg){ const t=$('#tip'); t.textContent=msg; t.style.display='block'; clearTimeout(flash.t); flash.t=setTimeout(()=>t.style.display='none',1100); }
+function tapCard(i){
+  if(C.busy || C.over) return;
+  C.peek = null;
+  // hand-targeting: a selected Decompose picks another hand card
+  if(C.sel!=null && C.sel!==i && def(C.hand[C.sel]).tgt==='hand'){ play(C.sel,'hand',i); return; }
+  const k = C.hand[i], c = def(k);
+  if(c.cost > C.day){ flash('Not enough daylight'); return; }
+  if(C.sel===i){ C.sel=null; renderFight(); return; }
+  if(c.tgt==='none'){
+    if(c.animal && C.pen.length>=PEN_MAX){ flash('The pen is full'); return; }
+    if(c.succession && !C.beds.some(b=>!b.crop)){ flash('No empty beds'); return; }
+    play(i, null, null); return;
+  }
+  if(c.tgt==='ripe' && !C.beds.some(ripe)){ flash('Nothing is ripe yet'); return; }
+  if(c.tgt==='emptybed' && C.beds.every(b=>b.crop)){ flash('No empty beds'); return; }
+  if(c.tgt==='crop' && !C.beds.some(b=>b.crop)){ flash('Nothing is planted'); return; }
+  if(c.tgt==='hand' && C.hand.length<2){ flash('No other card to compost'); return; }
+  C.sel = i; renderFight();
+}
+function tapTarget(kind, idx){
+  if(kind==='bed' && C.sel==null && !C.busy && !C.over){ C.peek = C.peek===idx ? null : idx; renderFight(); return; }
+  if(C.sel==null || C.busy || C.over) return;
+  if(!canTarget(C.hand[C.sel], kind, idx)) return;
+  play(C.sel, kind, idx);
+}
+function dmgThreat(t, n){ if(!t || t.hp<=0 || t.debt) return; t.hp -= n; pop(`.threat[data-t="${C.threats.indexOf(t)}"]`, `-${n}`, 'dmg'); }
+function addRot(t, n){ if(!t || t.hp<=0 || t.debt) return; t.rot += n; }
+const weakest = () => { const l = fightable(); return l.length ? l.reduce((a,t)=>t.hp<a.hp?t:a) : null; };
+const strongest = () => { const l = fightable(); return l.length ? l.reduce((a,t)=>t.hp>a.hp?t:a) : null; };
+function produceGold(){ return Math.round(C.produce * (has('farmstand')?1.5:1)); }
+function bankProduce(g){
+  C.produce += g;
+  const bank = C.threats.find(t=>t.debt && t.hp>0);
+  if(bank) bank.hp -= Math.round(g * (has('farmstand')?1.5:1)) * DEBT_PRODUCE_MULT;
+}
+function plant(b, crop){
+  const fam = CROPS[crop].fam;
+  b.crop = crop; b.g = has('bees') ? 1 : 0;
+  b.rotated = !!(b.last && ROT_NEXT[b.last] === fam);
+  if(b.rotated) R.stats.rotations++;
+}
+function harvestBed(b){
+  const k = b.crop, cr = CROPS[k], fx = cr.fx, mult = b.rotated ? rotationMult() : 1, m = n => Math.ceil(n*mult);
+  if(fx.dmgWeak) dmgThreat(weakest(), m(fx.dmgWeak));
+  if(fx.dmgStrong) dmgThreat(strongest(), m(fx.dmgStrong));
+  if(fx.dmgAll) C.threats.forEach(t=>dmgThreat(t, m(fx.dmgAll)));
+  if(fx.rotAll) C.threats.forEach(t=>addRot(t, m(fx.rotAll)));
+  if(fx.rotStrong) addRot(strongest(), m(fx.rotStrong));
+  if(fx.coverAll) C.beds.forEach(x=>x.cover += m(fx.coverAll));
+  if(fx.heal) R.soil = Math.min(R.max, R.soil + m(fx.heal));
+  if(fx.draw) drawCards(fx.draw);
+  if(fx.day) C.day += fx.day;
+  bankProduce(cr.gold);
+  C.basket.push(CROP_ART[k]||k);
+  pop(`.bed[data-b="${C.beds.indexOf(b)}"]`, svg(CROP_ART[k]||k) + `+${cr.gold}g`, 'harvest');
+  R.stats.harvests++;
+  if(cr.regrow){ b.g = cr.grow - cr.regrow; b.rotated = false; }
+  else { b.last = cr.fam; b.crop = null; b.g = 0; b.rotated = false; }
+}
+function compostCard(k){
+  C.exh.push(k); C.compost++;
+  C.beds.forEach(b=>{ if(b.crop && CROPS[b.crop].fam==='fungus') b.g++; }); // mushrooms feed on decay
+  if(has('sporejar')){ const l = fightable(); if(l.length) addRot(pick(l), 2); }
+  if(C.compost >= compostMax()){ C.compost -= compostMax(); C.day++; flash('Compost ready: +1 daylight'); }
+}
+function animalAct(a){
+  if(a==='chicken'){ const l = fightable(); if(l.length) dmgThreat(pick(l), 3); bankProduce(1); C.basket.push('egg'); }
+  if(a==='goat'){ dmgThreat(strongest(), 5); const g = C.beds.filter(b=>b.crop && !ripe(b)); if(g.length) pick(g).g++; }
+  if(a==='duck'){ dmgThreat(weakest(), 4); }
+  if(a==='goose'){ let best=0, bi=0; C.beds.forEach((b,i)=>{ const d = incoming(i)-b.cover; if(d>best){best=d;bi=i;} }); C.beds[bi].cover += 5; }
+}
+function play(i, kind, idx){
+  C.peek = null;
+  const k = C.hand[i], c = def(k);
+  let handTarget = null;
+  if(kind==='hand') handTarget = C.hand[idx];
+  C.day -= c.cost;
+  C.hand.splice(i,1); C.sel=null;
+  if(kind==='hand'){ const j = idx > i ? idx-1 : idx; C.hand.splice(j,1); compostCard(handTarget); }
+  const bonus = c.type==='remedy' && has('horihori') ? 2 : 0;
+  const T = kind==='threat' ? C.threats[idx] : null, B = kind==='bed' ? C.beds[idx] : null;
+  if(c.crop) plant(B, c.crop), B.g += (c.pre||0);
+  if(c.succession) C.beds.forEach(b=>{ if(!b.crop) plant(b, c.succession); });
+  if(c.cover) B.cover += c.cover;
+  if(c.keep) B.keep = true;
+  if(c.coverAll) C.beds.forEach(b=>b.cover+=c.coverAll);
+  if(c.dmg){ for(let h=0;h<(c.hits||1);h++) dmgThreat(T, c.dmg+bonus); }
+  if(c.dmgAll) C.threats.forEach(t=>dmgThreat(t, c.dmgAll+bonus));
+  if(c.rot) addRot(T, c.rot);
+  if(c.rotAll) C.threats.forEach(t=>addRot(t, c.rotAll));
+  if(c.rotMult && T) T.rot *= c.rotMult;
+  if(c.growCrop && B && B.crop) B.g += c.growCrop;
+  if(c.growAll) C.beds.forEach(b=>{ if(b.crop) b.g++; });
+  if(c.growPerennial) C.beds.forEach(b=>{ if(b.crop && CROPS[b.crop].fam==='perennial') b.g++; });
+  if(c.animal) C.pen.push(c.animal);
+  if(c.animalsAct) C.pen.forEach(animalAct);
+  if(c.eggs && C.pen.length){ bankProduce(c.eggs * C.pen.length); C.basket.push('egg','egg'); }
+  if(c.tgt==='ripe') harvestBed(B);
+  if(c.harvestAll) C.beds.filter(ripe).forEach(harvestBed);
+  if(c.draw) drawCards(c.draw);
+  if(c.day) C.day += c.day;
+  if(c.compost){ C.compost += c.compost; if(C.compost >= compostMax()){ C.compost -= compostMax(); C.day++; flash('Compost ready: +1 daylight'); } }
+  if(c.exhaust) compostCard(k); else C.disc.push(k);
+  if(checkWin()) return;
+  renderFight();
+}
+function checkWin(){
+  if(C.threats.every(t=>t.hp<=0)){ C.over = true; renderFight(); setTimeout(winFight, 550); return true; }
+  return false;
+}
+async function endTurn(){
+  if(C.busy || C.over) return;
+  C.busy = true; C.sel = null;
+  // Blight in hand
+  const bl = C.hand.filter(k=>def(k).blightCard).length;
+  if(bl){ R.soil -= 3*bl; flash(`Blight in hand: -${3*bl} Soil`); if(R.soil<=0){ R.stats.cause='Blight'; return lose(); } }
+  C.disc.push(...C.hand); C.hand = [];
+  // animals
+  if(C.pen.length){ C.pen.forEach(animalAct); renderFight(); await sleep(300); if(checkWin()) return; }
+  // rot ticks
+  let rotted = false;
+  C.threats.forEach(t=>{ if(t.hp>0 && t.rot>0){ t.hp -= t.rot; pop(`.threat[data-t="${C.threats.indexOf(t)}"]`, `-${t.rot}`, 'rot'); t.rot--; rotted = true; } });
+  if(rotted){ renderFight(); await sleep(300); if(checkWin()) return; }
+  renderFight();
+  for(const t of C.threats){
+    if(t.hp<=0 || !t.intent) continue;
+    const i = t.intent;
+    if(i.grow) t.str += i.grow;
+    if(i.atk){
+      for(const bi of i.targets){
+        const b = C.beds[bi]; if(!b) continue; let d = i.atk + t.str - (i.grow||0);
+        const blocked = Math.min(b.cover, d); b.cover -= blocked; d -= blocked;
+        if(d>0){
+          if(b.crop){ if(CROPS[b.crop].fam==='perennial' && has('deeproots')) b.g = 0; else { b.last = CROPS[b.crop].fam; b.crop=null; b.g=0; b.rotated=false; } }
+          R.soil -= d; pop(`.bed[data-b="${bi}"]`, `-${d}`, 'hurt');
+        }
+      }
+    }
+    if(i.spread) for(let n=0;n<i.spread;n++) C.disc.push('weed');
+    if(i.blight) for(let n=0;n<i.blight;n++) C.disc.push('blight');
+    if(i.chill) C.chill = 1;
+    if(i.parch) C.parch = 1;
+    if(i.heal) t.hp = t.debt ? t.hp + i.heal : Math.min(t.hpMax, t.hp + i.heal);
+    if(t.debt) t.hpMax = Math.max(t.hpMax, t.hp);
+    if(i.summon && live().length < 4){ C.threats = C.threats.filter(x=>x.hp>0); C.threats.push(mkThreat(i.summon, 'fight')); }
+    renderFight();
+    app.querySelectorAll('.bed').forEach(el=>{ if(i.targets.includes(+el.dataset.b)) el.classList.add('hit'); });
+    const tEl = app.querySelector(`.threat[data-t="${C.threats.indexOf(t)}"]`); if(tEl) tEl.style.transform='translateY(8px)';
+    await sleep(420);
+    if(R.soil<=0){ R.stats.cause = t.name; return lose(); }
+  }
+  C.threats.forEach(t=>{ if(t.hp>0) t.intent=null; });
+  startTurn(false);
+}
+function logFight(won){
+  R.stats.history.push(`${ACTS[R.act].name} wk${R.floor+1} ${C.kind}: ${C.names} — ${won?'won':'lost'} in ${C.turn} turns, soil ${Math.max(0,R.soil)}/${R.max}`);
+}
+function winFight(){
+  logFight(true);
+  R.stats.fights++; if(C.kind==='elite') R.stats.elites++; if(C.kind==='boss') R.stats.bosses++;
+  const prod = produceGold();
+  if(C.kind==='boss' && R.act===2){ return showEnd(true); }
+  const g = Math.round((10 + rnd(10) + R.act*5 + (C.kind==='elite'?20:0) + (C.kind==='boss'?40:0) + prod + (has('pickup')?12:0)) * (hard(10) ? .75 : 1));
+  R.gold += g;
+  let relic = null;
+  if(C.kind==='elite'){ const avail = commonRelics(); if(avail.length){ relic = pick(avail); R.relics.push(relic); } }
+  const isBoss = C.kind==='boss';
+  C = null;
+  showCardReward(`${isBoss?'Season survived!':'Week survived!'}`, `+${g} gold${prod?` (including ${prod} from produce)`:''}`, relic, isBoss ? showSeasonEnd : advance);
+}
+function showCardReward(title, sub, relic, next){
+  const choices = rollCards(has('almanac')?4:3);
+  app.innerHTML = bar() + `<div class="screen center"><h2>${title}</h2><p>${sub}</p>
+    ${relic?`<p><b class="gold">New relic: ${RELICS[relic].name}</b><br>${RELICS[relic].text}</p>`:''}
+    <p>Add a card to your deck:</p>
+    <div class="choices">${choices.map((k,i)=>cardHTML(k,i)).join('')}</div>
+    <button class="btn alt" id="skip">Skip</button></div>`;
+  wireBar();
+  app.querySelectorAll('.choices .card').forEach(el=>el.onclick=()=>{ R.deck.push(choices[+el.dataset.i]); R.stats.cardsAdded++; next(); });
+  $('#skip').onclick = next;
+}
+function showSeasonEnd(){
+  const heal = Math.round(R.max*.3);
+  R.soil = Math.min(R.max, R.soil+heal);
+  const opts = shuffle(bossRelics()).slice(0,3);
+  const nextAct = ACTS[R.act+1].name;
+  app.innerHTML = bar() + `<div class="screen center">${svg('rest','width="90" height="90"')}<h2>${ACTS[R.act].name} is over</h2>
+    <p>Between seasons the soil recovers ${heal}. Pick one big upgrade for ${nextAct}:</p>
+    <div class="row" style="flex-direction:column;align-items:center">${opts.map((r,i)=>`<button class="relicbox" data-r="${r}"><b>${RELICS[r].name}</b><br><span class="small">${RELICS[r].text}</span></button>`).join('')}</div>
+    <div class="row"><button class="btn alt" id="none">Take nothing</button></div></div>`;
+  wireBar();
+  const go = () => startAct_(R.act+1);
+  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ R.relics.push(b.dataset.r); if(b.dataset.r==='raisedbed') R.beds=5; go(); });
+  $('#none').onclick = go;
+}
+function lose(){ logFight(false); showEnd(false); }
+function summary(win){
+  const ch = CHARS[R.char];
+  const deck = {}; R.deck.forEach(k=>deck[def(k).name]=(deck[def(k).name]||0)+1);
+  return [
+    `Rootbound playtest — ${ch.name} — Hardship ${R.hard||0} — ${win?'WON the season':'lost'}${R.jumped?` (started at act ${R.jumped+1})`:''}`,
+    `Reached: ${ACTS[R.act].name}, week ${R.floor+1}${R.stats.cause?` · ended by ${R.stats.cause}`:''}`,
+    `Soil ${Math.max(0,R.soil)}/${R.max} · Gold ${R.gold} · Beds ${R.beds}`,
+    `Fights won ${R.stats.fights} (elites ${R.stats.elites}, bosses ${R.stats.bosses}) · Harvests ${R.stats.harvests} · Rotations ${R.stats.rotations}`,
+    `Relics: ${R.relics.map(r=>RELICS[r].name).join(', ')}`,
+    `Deck (${R.deck.length}): ${Object.entries(deck).map(([n,c])=>c>1?`${n} x${c}`:n).join(', ')}`,
+    `Fights:`, ...R.stats.history.map(h=>'  '+h),
+  ].join('\n');
+}
+function settleRun(win){
+  const f = R.char, st = R.stats;
+  const weeks = R.act*8 + R.floor + (win?1:0);
+  const rows = [['Weeks farmed', weeks*5], ['Infestations beaten', st.elites*15], ['Bosses beaten', st.bosses*50], ['Harvests', st.harvests], ['Crop rotations', st.rotations*2]];
+  if(win) rows.push(['Full season', 100]);
+  let score = rows.reduce((a,r)=>a+r[1],0);
+  if(R.hard){ const b = Math.round(score*0.1*R.hard); rows.push([`Hardship ${R.hard} bonus`, b]); score += b; }
+  if(R.jumped){ const cut = Math.round(score/2); rows.push(['Playtest jump (half score)', -cut]); score -= cut; }
+  const lvBefore = levelOf(f), xpBefore = META.xp[f]||0;
+  META.xp[f] = xpBefore + score;
+  META.runs[f] = (META.runs[f]||0) + 1;
+  META.best[f] = Math.max(META.best[f]||0, score);
+  const news = [];
+  const lvAfter = levelOf(f);
+  for(let i=lvBefore;i<lvAfter;i++) news.push(`${CHARS[f].name} reached level ${i+1}: ${unlockText(UNLOCKS[f][i])} can now show up in rewards and markets.`);
+  const nextF = FARMER_ORDER[FARMER_ORDER.indexOf(f)+1];
+  if(nextF && !META.unlocked.includes(nextF)){ META.unlocked.push(nextF); news.push(`New farmer unlocked: the ${CHARS[nextF].name}.`); }
+  if(win){
+    META.wins[f] = (META.wins[f]||0) + 1;
+    if(!R.jumped && (R.hard||0) >= (META.hard[f]||0) && (META.hard[f]||0) < MAX_HARD){ META.hard[f] = (R.hard||0)+1; news.push(`Hardship ${META.hard[f]} unlocked for the ${CHARS[f].name}: ${HARDSHIP[META.hard[f]]}`); }
+  }
+  META.lastBoss = R.act > (R.jumped||0) || R.floor>=7;
+  saveMeta();
+  return {score, rows, news, f, xp:META.xp[f]};
+}
+function xpBar(f){
+  const lv = levelOf(f), xp = META.xp[f]||0;
+  if(lv >= XP_LEVELS.length) return `<div class="small">Level ${lv} (max) · ${xp} XP</div>`;
+  const lo = lv ? XP_LEVELS[lv-1] : 0, hi = XP_LEVELS[lv];
+  return `<div class="small">Level ${lv} · ${xp}/${hi} XP to level ${lv+1} (${unlockText(UNLOCKS[f][lv])})</div><div class="meter" style="width:100%;max-width:300px;margin:4px auto"><i style="width:${Math.min(100,(xp-lo)/(hi-lo)*100)}%"></i></div>`;
+}
+function showEnd(win){
+  clearSave();
+  C = null;
+  const res = settleRun(win);
+  const text = summary(win) + `\nScore ${res.score}`;
+  app.innerHTML = `<div class="screen center">${svg(win?'bigbasket':'weed','width="140" height="130"')}
+    <h1>${win?'The farm made it':'The farm went fallow'}</h1>
+    <p>${win?'You paid off the Bank Note and brought in a full season.':`Your soil gave out in ${ACTS[R.act].name}, week ${R.floor+1}${R.stats.cause&&R.stats.cause!=='Abandoned'?`, to ${R.stats.cause}`:''}.`}</p>
+    <div class="relicbox" style="max-width:360px"><b>Score ${res.score}</b> · ${CHARS[res.f].name}
+      <div class="small">${res.rows.filter(r=>r[1]).map(r=>`${r[0]}: ${r[1]>0?'+':''}${r[1]}`).join(' · ')}</div>
+      ${xpBar(res.f)}
+      ${res.news.map(n=>`<p style="margin:6px 0 0"><b>${n}</b></p>`).join('')}
+      ${META.lastBoss?'<div class="small">You reached a boss: your neighbor will bring more on opening day next run.</div>':''}</div>
+    <p class="small">Run summary for playtest notes:</p>
+    <textarea id="sum" readonly>${text}</textarea>
+    <div class="row"><button class="btn alt" id="copy">Copy summary</button><button class="btn" id="again">New run</button></div></div>`;
+  $('#copy').onclick = () => {
+    const ta = $('#sum');
+    const fallback = () => { ta.focus(); ta.select(); flash('Selected: copy it from here'); };
+    try{ navigator.clipboard.writeText(text).then(()=>flash('Copied'), fallback); }catch(e){ fallback(); }
+  };
+  $('#again').onclick = title;
+}
+
+// ---------- market / rest / swap / event ----------
+function showMarket(){
+  const L = lockedSet('cards'), pool = CHARS[R.char].pool.filter(k=>!L.has(k));
+  const ck = shuffle([...new Set(pool)]).slice(0,3), cm = shuffle(COMMON_POOL.filter(k=>!ck.includes(k) && !L.has(k))).slice(0,2);
+  const stock = [...ck, ...cm].map(k=>({k, p: 35 + def(k).cost*15 + rnd(10) + R.act*5}));
+  const rl = commonRelics(); const relic = rl.length ? {r:pick(rl), p:110 + rnd(30) + R.act*10} : null;
+  const removeCost = 50 + R.act*15;
+  let removed = false, healed = false;
+  const draw = () => {
+    app.innerHTML = bar() + `<div class="screen center"><h2>Farmers Market</h2><p>Spend your earnings on seeds and supplies.</p>
+      <div class="choices">${stock.map((s,i)=>s.sold?'<div></div>':cardHTML(s.k,i,false,R.gold<s.p,`<div class="price">${s.p}g</div>`)).join('')}</div>
+      ${relic && !relic.sold ? `<button class="relicbox" id="buyrelic" ${R.gold<relic.p?'disabled':''}><b>${RELICS[relic.r].name}</b> <span class="gold">${relic.p}g</span><br><span class="small">${RELICS[relic.r].text}</span></button>`:''}
+      <div class="row"><button class="btn alt" id="rm" ${removed||R.gold<removeCost?'disabled':''}>Remove a card (${removeCost}g)</button>
+      <button class="btn alt" id="hl" ${healed||R.gold<30||R.soil>=R.max?'disabled':''}>Buy compost: heal 12 (30g)</button></div>
+      <div class="row"><button class="btn" id="go">Leave market</button></div></div>`;
+    wireBar();
+    app.querySelectorAll('.choices .card').forEach(el=>el.onclick=()=>{ const s=stock[+el.dataset.i]; if(R.gold<s.p) return flash('Not enough gold'); R.gold-=s.p; R.deck.push(s.k); R.stats.cardsAdded++; s.sold=1; draw(); });
+    const br = $('#buyrelic'); if(br) br.onclick = () => { if(R.gold<relic.p) return; R.gold-=relic.p; R.relics.push(relic.r); relic.sold=1; flash(`${RELICS[relic.r].name} added`); draw(); };
+    $('#rm').onclick = () => chooseCard('Pick a card to remove', ()=>true, i=>{ R.deck.splice(i,1); R.gold-=removeCost; removed=true; draw(); }, draw);
+    $('#hl').onclick = () => { R.gold-=30; R.soil=Math.min(R.max,R.soil+12); healed=true; draw(); };
+    $('#go').onclick = advance;
+  };
+  draw();
+}
+function chooseCard(heading, filter, done, cancel, preview){
+  const idx = R.deck.map((k,i)=>i).filter(i=>filter(R.deck[i]));
+  app.innerHTML = bar() + `<div class="screen center"><h2>${heading}</h2>${idx.length?'':'<p>No cards qualify.</p>'}<div class="choices">${idx.map(i=>cardHTML(preview?preview(R.deck[i]):R.deck[i],i)).join('')}</div><button class="btn alt" id="cx">Cancel</button></div>`;
+  wireBar();
+  app.querySelectorAll('.choices .card').forEach(el=>el.onclick=()=>done(+el.dataset.i));
+  $('#cx').onclick = cancel;
+}
+function showRest(){
+  const heal = Math.round(R.max*(hard(5)?.2:.3));
+  app.innerHTML = bar() + `<div class="screen center">${svg('rest','width="110" height="110"')}<h2>Rest Day</h2><p>The work can wait one day.</p>
+    <div class="row"><button class="btn" id="h">Rest: heal ${heal} Soil</button><button class="btn alt" id="u">Tend a card (upgrade it)</button></div></div>`;
+  wireBar();
+  $('#h').onclick = () => { R.soil = Math.min(R.max, R.soil+heal); advance(); };
+  $('#u').onclick = () => chooseCard('Pick a card to upgrade', canUpgrade, i=>{ R.deck[i]+='+'; flash(`${def(R.deck[i]).name} ready`); advance(); }, showRest, k=>k+'+');
+}
+function showSwap(){
+  app.innerHTML = bar() + `<div class="screen center">${svg('packet','width="100" height="100"')}<h2>Seed Swap</h2><p>The grange hall table is covered in envelopes of saved seed. Trade one card away.</p>
+    <div class="row" style="flex-direction:column"><button class="btn" id="rm">Give a card away (remove it)</button><button class="btn alt" id="tf">Swap a card for a random one</button><button class="btn alt" id="lv">Just browse</button></div></div>`;
+  wireBar();
+  $('#rm').onclick = () => chooseCard('Pick a card to give away', ()=>true, i=>{ R.deck.splice(i,1); advance(); }, showSwap);
+  $('#tf').onclick = () => chooseCard('Pick a card to swap', ()=>true, i=>{ const old = R.deck[i]; let n; do { n = pick(rewardPool()); } while(n===old.replace('+','')); R.deck[i]=n; flash(`Got ${def(n).name}`); advance(); }, showSwap);
+  $('#lv').onclick = advance;
+}
+const upgradeRandom = n => { for(let j=0;j<n;j++){ const ix = R.deck.map((k,i)=>i).filter(i=>canUpgrade(R.deck[i])); if(ix.length){ const i = pick(ix); R.deck[i]+='+'; } } };
+const EVENTS = [
+  {t:'A neighbor’s combine broke down', p:'Old Walt needs a hand getting his hay in before the rain.', o:[
+    {l:'Help him (lose 6 Soil, gain Farm Dog)', f:()=>{ R.soil-=6; R.deck.push('dog'); }},
+    {l:'Wave and keep working', f:()=>{}}]},
+  {t:'Seed swap at the grange hall', p:'Folks trade saved seed and stories.', o:[
+    {l:'Trade: gain a seed from your own line', f:()=>{ const L = lockedSet('cards'), s = CHARS[R.char].pool.filter(k=>CARDS[k].crop && !L.has(k)); R.deck.push(pick(s.length?s:['s_tomato'])); }},
+    {l:'Swap out a card (remove one)', f:'remove'}]},
+  {t:'A stranger selling heirloom seeds', p:'"Grew these on my grandmother’s place," they say.', o:[
+    {l:'Pay 30g for Kale and Beans', f:()=>{ if(R.gold>=30){ R.gold-=30; R.deck.push('s_kale','s_beans'); } else flash('Not enough gold'); }},
+    {l:'No thanks', f:()=>{}}]},
+  {t:'Thunderstorm overnight', p:'Rain soaks the fields, and so does the hail.', o:[
+    {l:'Check the beds at dawn (heal 10)', f:()=>{ R.soil=Math.min(R.max,R.soil+10); }},
+    {l:'Sleep in (gain Early Start, add a Weed)', f:()=>R.deck.push('coffee','weed')}]},
+  {t:'County fair', p:'The judges are handing out ribbons for the best-kept tools.', o:[
+    {l:'Enter (25g: upgrade 2 random cards)', f:()=>{ if(R.gold>=25){ R.gold-=25; upgradeRandom(2); } else flash('Not enough gold'); }},
+    {l:'Watch the tractor pull instead (heal 5)', f:()=>{ R.soil=Math.min(R.max,R.soil+5); }}]},
+  {t:'The old barn', p:'Behind the hay bales there is a tarp over something.', o:[
+    {l:'Haul it out (lose 8 Soil, gain a random relic)', f:()=>{ R.soil-=8; const rl = commonRelics(); if(rl.length){ const r = pick(rl); R.relics.push(r); flash(`Found ${RELICS[r].name}`); } }},
+    {l:'Leave it be', f:()=>{}}]},
+  {t:'Extension agent visit', p:'The county agent walks your rows with a clipboard and opinions.', o:[
+    {l:'Take the advice (upgrade 1 random card)', f:()=>upgradeRandom(1)},
+    {l:'Sell them a bushel (gain 20g)', f:()=>{ R.gold+=20; }}]},
+];
+function showEvent(){
+  const e = pick(EVENTS);
+  app.innerHTML = bar() + `<div class="screen center">${svg('event','width="90" height="90"')}<h2>${e.t}</h2><p>${e.p}</p><div class="row" style="flex-direction:column">${e.o.map((o,i)=>`<button class="btn ${i?'alt':''}" data-i="${i}">${o.l}</button>`).join('')}</div></div>`;
+  wireBar();
+  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const f=e.o[+b.dataset.i].f; if(f==='remove') return chooseCard('Pick a card to remove', ()=>true, i=>{ R.deck.splice(i,1); advance(); }, showEvent); f(); if(R.soil<=0){ R.stats.cause='an event'; return showEnd(false); } advance(); });
+}
+
+
+// ---------- Neighbor's Welcome (start-of-run blessing) ----------
+function showWelcome(next){
+  const giftCard = d => showCardReward('A gift of seed', 'Your neighbor brought a few things from their own shed.', null, d);
+  const small = [
+    {l:'+6 max Soil', f:d=>{ R.max+=6; R.soil+=6; d(); }},
+    {l:'+50 gold', f:d=>{ R.gold+=50; d(); }},
+    {l:'Upgrade a random card', f:d=>{ upgradeRandom(1); d(); }},
+    {l:'Pick 1 of 3 cards', f:giftCard},
+  ];
+  const big = [
+    {l:'+12 max Soil', f:d=>{ R.max+=12; R.soil+=12; d(); }},
+    {l:'+120 gold', f:d=>{ R.gold+=120; d(); }},
+    {l:'A random relic', f:d=>{ const rl = commonRelics(); if(rl.length){ const r = pick(rl); R.relics.push(r); flash(`${RELICS[r].name}: ${RELICS[r].text}`); } d(); }},
+    {l:'Remove a card from your deck', f:d=>chooseCard('Pick a card to remove', ()=>true, i=>{ R.deck.splice(i,1); d(); }, draw)},
+    {l:'Upgrade 2 random cards', f:d=>{ upgradeRandom(2); d(); }},
+    {l:'Pick 1 of 3 cards', f:giftCard},
+  ];
+  const trade = [
+    {l:`Trade your ${RELICS[CHARS[R.char].relic].name} for a random season relic`, f:d=>{ R.relics = R.relics.filter(r=>r!==CHARS[R.char].relic); const br = bossRelics(); if(br.length){ const r = pick(br); R.relics.push(r); if(r==='raisedbed') R.beds=5; flash(`${RELICS[r].name}: ${RELICS[r].text}`); } d(); }},
+    {l:'Lose 8 max Soil: gain a random relic and 100 gold', f:d=>{ R.max-=8; R.soil=Math.min(R.soil,R.max); R.gold+=100; const rl = commonRelics(); if(rl.length) R.relics.push(pick(rl)); d(); }},
+  ];
+  const good = META.lastBoss;
+  const opts = good ? [...shuffle(big).slice(0,3), pick(trade)] : shuffle(small).slice(0,2);
+  function draw(){
+    app.innerHTML = bar() + `<div class="screen center">${svg('basket','width="90" height="90"')}<h2>Neighbor's Welcome</h2>
+      <p>${good ? 'Word got around that you made it to the big one last season. Your neighbor shows up on opening day with a full truck.' : 'Your neighbor leans on the fence on opening day. "Need a hand getting started?"'}</p>
+      <div class="row" style="flex-direction:column;align-items:center">${opts.map((o,i)=>`<button class="btn ${i?'alt':''}" data-w="${i}">${o.l}</button>`).join('')}</div>
+      ${good ? '' : '<p class="small">Reach a boss in a run to get a better welcome next time.</p>'}</div>`;
+    wireBar();
+    app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>opts[+b.dataset.w].f(next));
+  }
+  draw();
+}
+
+// ---------- title & character select ----------
+function title(){
+  const saved = loadSave();
+  app.innerHTML = `<div class="screen center">${svg('bigbasket','width="170" height="150"')}<h1>Rootbound</h1>
+    <p>Grow, protect and harvest your way through a full season. Plant seeds in your beds, cover them against pests, and pick ripe crops for big effects. If your Soil Health runs out, the farm goes fallow.</p>
+    <ul class="rules">
+      <li><b>Daylight</b> pays for cards: 3 a turn.</li>
+      <li><b>Cover</b> on a bed soaks up hits. Damage that gets through kills the crop there and comes off your Soil.</li>
+      <li><b>Crop rotation:</b> plant Nightshade → Legume → Brassica → Nightshade in the same bed and the new crop's harvest is 50% stronger.</li>
+      <li><b>Compost:</b> every card you exhaust adds 1. When it fills, gain 1 daylight.</li>
+      <li>Three acts: Spring, Summer, Fall. Each ends in a boss. The last one is a debt you pay off with produce.</li>
+    </ul>
+    <p class="small">Playtest build v3 · 4 farmers · 3 acts · Farm Ledger</p>
+    <div class="row">${saved?`<button class="btn" id="cont">Continue run (${CHARS[saved.char].name}, ${ACTS[saved.act].name})</button>`:''}<button class="btn ${saved?'alt':''}" id="go">New run</button><button class="btn alt" id="ledger">Farm Ledger</button></div></div>`;
+  $('#go').onclick = charSelect;
+  $('#ledger').onclick = showLedger;
+  if(saved) $('#cont').onclick = () => { R = saved; showMap(); };
+}
+function showLedger(){
+  const rows = FARMER_ORDER.map((f,i)=>{
+    const c = CHARS[f];
+    if(!farmerOpen(f)) return `<div class="relicbox" style="max-width:420px">${svg(c.art,'width="30" height="30"')} <b>${c.name}</b><div class="small">Locked. Finish a run as the ${CHARS[FARMER_ORDER[i-1]].name} to unlock.</div></div>`;
+    const lv = levelOf(f);
+    return `<div class="relicbox" style="max-width:420px">${svg(c.art,'width="30" height="30"')} <b>${c.name}</b>
+      <div class="small">Runs ${META.runs[f]||0} · Wins ${META.wins[f]||0} · Best score ${META.best[f]||0} · Hardship unlocked up to ${hardMax(f)}</div>
+      ${xpBar(f)}
+      <div class="small">${UNLOCKS[f].map((u,j)=>`${j<lv?'✓':'○'} Level ${j+1}: ${unlockText(u)}`).join('<br>')}</div></div>`;
+  }).join('');
+  const o = overlay(`<h2 style="text-align:center">Farm Ledger</h2>
+    <p class="small" style="text-align:center;margin:0 auto 8px">Every run earns XP for the farmer you played, win or lose. Levels add new cards and relics to that farmer's rewards. Win a run to unlock the next Hardship level.</p>
+    <div class="row" style="flex-direction:column;align-items:center;margin-top:0">${rows}</div>
+    <div class="relicbox" style="max-width:420px;margin:12px auto 0"><b>Hardship levels</b><div class="small">${HARDSHIP.slice(1).map((h,i)=>`${i+1}. ${h}`).join('<br>')}<br>Each level includes all the ones before it.</div></div>
+    <div class="row"><button class="btn alt" id="ua">${META.unlockAll?'Playtest: unlock all is ON':'Playtest: unlock everything'}</button><button class="btn alt" id="reset">Reset progress</button></div>
+    <div class="row"><button class="btn" data-close>Close</button></div>`);
+  o.querySelector('#ua').onclick = () => { META.unlockAll = !META.unlockAll; saveMeta(); showLedger(); };
+  const rb = o.querySelector('#reset');
+  rb.onclick = () => { rb.textContent = 'Tap again to erase all progress'; rb.onclick = () => { META = loadMeta(); META = {xp:{}, hard:{}, wins:{}, runs:{}, best:{}, unlocked:['gardener'], lastBoss:false, unlockAll:false}; saveMeta(); showLedger(); flash('Progress reset'); }; };
+}
+function charSelect(){
+  R = null;
+  let sel = 'gardener', act = 0, hl = 0;
+  const draw = () => {
+    app.innerHTML = `<div class="screen center"><h2>Pick your farmer</h2>
+      <div class="chars">${Object.entries(CHARS).map(([k,c],i)=> farmerOpen(k) ? `<button class="char ${k===sel?'on':''}" data-c="${k}">${svg(c.art)}<span class="nm">${c.name}</span><span class="d">${c.blurb}</span><span class="small">${c.soil} Soil · ${RELICS[c.relic].name}: ${RELICS[c.relic].text}</span><span class="small">Level ${levelOf(k)}${hardMax(k)?` · Hardship up to ${hardMax(k)}`:''}</span></button>` : `<button class="char" disabled style="opacity:.55">${svg(c.art)}<span class="nm">${c.name}</span><span class="d">Locked</span><span class="small">Finish a run as the ${CHARS[FARMER_ORDER[i-1]].name} to unlock.</span></button>`).join('')}</div>
+      ${hardMax(sel) ? `<p class="small">Hardship</p><div class="seg">${Array.from({length:hardMax(sel)+1},(_,i)=>`<button data-h="${i}" class="${i===hl?'on':''}">${i}</button>`).join('')}</div>
+      <p class="small">${hl ? HARDSHIP.slice(1,hl+1).map((h,i)=>`${i+1}. ${h}`).join('<br>') : HARDSHIP[0]}</p>` : ''}
+      <p class="small">Starter deck:</p>
+      <div class="choices">${CHARS[sel].deck.filter((k,i,a)=>a.indexOf(k)===i).map((k,i)=>cardHTML(k,i,false,false,`<div class="price">x${CHARS[sel].deck.filter(x=>x===k).length}</div>`)).join('')}</div>
+      <p class="small">Playtest: start in act</p>
+      <div class="seg">${ACTS.map((a,i)=>`<button data-a="${i}" class="${i===act?'on':''}">${a.name}</button>`).join('')}</div>
+      ${act?`<p class="small">Jumping ahead gives you ${act*4} random cards, ${act} relic${act>1?'s':''}, a boss relic and ${act*60} extra gold to stand in for the acts you skipped.</p>`:''}
+      <div class="row"><button class="btn alt" id="back">Back</button><button class="btn" id="start">Start the season</button></div></div>`;
+    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ sel=b.dataset.c; hl=Math.min(hl, hardMax(sel)); draw(); });
+    app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{ hl=+b.dataset.h; draw(); });
+    app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ act=+b.dataset.a; draw(); });
+    app.querySelectorAll('.choices .card').forEach(b=>b.disabled=true);
+    $('#back').onclick = title;
+    $('#start').onclick = () => newRun(sel, act, hl);
+  };
+  draw();
+}
+window.__rootbound = { get R(){return R;}, get C(){return C;}, get META(){return META;} };
+title();
+}
+</script>
+</body>
+</html>
